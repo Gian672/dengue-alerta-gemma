@@ -22,8 +22,10 @@ st.set_page_config(page_title="Vigía Dengue", page_icon="🦟", layout="wide")
 def cargar():
     pron = pd.read_csv(PRON_ACTUAL, dtype={"ubigeo": str}, parse_dates=["fecha"])
     back = pd.read_csv(PRED_BACKTEST, dtype={"ubigeo": str}, parse_dates=["fecha"])
-    met = json.loads(Path(METRICAS).read_text())
-    return pron, back, met
+    met = json.loads(Path(METRICAS).read_text(encoding="utf-8"))
+    f_cal = Path(METRICAS).parent / "calibracion.json"
+    cal = json.loads(f_cal.read_text(encoding="utf-8")) if f_cal.exists() else None
+    return pron, back, met, cal
 
 
 if not Path(PRON_ACTUAL).exists():
@@ -31,7 +33,8 @@ if not Path(PRON_ACTUAL).exists():
              "(o con datos reales).")
     st.stop()
 
-pron, back, met = cargar()
+pron, back, met, cal = cargar()
+TIENE_50 = "q25" in pron.columns
 
 # --- Modo replay: ver lo que el sistema habría dicho en una semana pasada
 from src import herramientas  # noqa: E402
@@ -67,19 +70,27 @@ if "y" in pron.columns:
     r1, r2, r3, r4 = st.columns(4)
     r1.metric("Casos pronosticados (mediana)", f"{pron['q50'].sum():,.0f}",
               help="Suma de las medianas distritales, próximas 4 semanas")
-    r2.metric("Escenario pesimista (p90)", f"{pron['q90'].sum():,.0f}")
+    r2.metric("Escenario pesimista (p90)", f"{pron['q90'].sum():,.0f}",
+              help="Suma de los p90 distritales (calibrados): supone que todos los distritos "
+                   "salen mal a la vez, por eso es un techo prudente")
     r3.metric("Casos reales (4 semanas)", f"{real:,.0f}")
     r4.metric("Brotes reales que fueron alertados",
               f"{int((alertados & con_brote).sum())} de {int(con_brote.sum())}",
               help=f"Distritos con brote real y probabilidad pronosticada ≥ {UMBRAL_ALERTA:.0%}")
+    q_cols = ["q10", "q25", "q50", "q75", "q90"] if TIENE_50 else ["q10", "q50", "q90"]
+    q_nom = ["p10", "p25", "Mediana", "p75", "p90"] if TIENE_50 else ["p10", "Mediana", "p90"]
     comp = pron.sort_values("y", ascending=False).head(10)[
-        ["distrito", "provincia", "prob_brote", "q10", "q50", "q90", "y"]].copy()
+        ["distrito", "provincia", "prob_brote"] + q_cols + ["y"]].copy()
     comp["¿Dentro del rango 80%?"] = np.where((comp["y"] >= comp["q10"]) & (comp["y"] <= comp["q90"]),
                                              "✅", "❌")
-    comp.columns = ["Distrito", "Provincia", "Prob. brote", "p10", "Mediana", "p90", "Casos reales",
-                    "¿Dentro del rango 80%?"]
+    nombres_comp = ["Distrito", "Provincia", "Prob. brote"] + q_nom + ["Casos reales", "¿Dentro del rango 80%?"]
+    if TIENE_50:
+        comp["¿Dentro del rango 50%?"] = np.where((comp["y"] >= comp["q25"]) & (comp["y"] <= comp["q75"]),
+                                                 "✅", "❌")
+        nombres_comp.append("¿Dentro del rango 50%?")
+    comp.columns = nombres_comp
     with st.expander("Los 10 distritos con más casos reales: pronóstico vs. realidad", expanded=True):
-        st.dataframe(comp.round(0), hide_index=True, width="stretch",
+        st.dataframe(comp.round({c: 0 for c in q_nom + ["Casos reales"]}), hide_index=True, width="stretch",
                      column_config={"Prob. brote": st.column_config.ProgressColumn(
                          format="percent", min_value=0, max_value=1)})
     st.divider()
@@ -90,8 +101,15 @@ c1.metric("Distritos en alerta", int((pron["prob_brote"] >= UMBRAL_ALERTA).sum()
           help=f"Probabilidad de brote ≥ {UMBRAL_ALERTA:.0%}")
 c2.metric("Mejora vs. benchmark", f"{met['skill_vs_persistencia']:.0%}",
           help="Reducción del error frente a 'seguirá igual que las últimas semanas'")
-c3.metric("Cobertura intervalo 80%", f"{met['cobertura_intervalo_80']:.0%}",
-          help="Idealmente cerca de 80%: el intervalo está bien calibrado")
+if cal:
+    _t = cal["evaluacion"]["semanas_con_10+_casos"]
+    c3.metric("Cobertura real del rango 80%", f"{_t['Vigía Dengue calibrado (p10-p90)']['cobertura']:.0%}",
+              help="En semanas con 10 o más casos (las que importan), después de la calibración "
+                   f"conformal; antes era {_t['Vigía Dengue original (p10-p90)']['cobertura']:.0%}. "
+                   "Contando todas las semanas sale más alto, pero inflado por semanas con 0 casos.")
+else:
+    c3.metric("Cobertura intervalo 80%", f"{met['cobertura_intervalo_80']:.0%}",
+              help="Idealmente cerca de 80%: el intervalo está bien calibrado")
 ant = met["anticipacion"]
 c4.metric(f"Anticipación en {ant['anio']}",
           f"{ant['semanas_anticipacion_mediana'] or '–'} sem.",
@@ -101,7 +119,7 @@ tab1, tab2, tab5, tab3, tab4 = st.tabs(["Mapa de riesgo", "Plan de brigadas", "R
                                         "Backtest", "Asistente Gemma"])
 
 with tab1:
-    izq, der = st.columns([3, 2])
+    izq, der = st.columns([1, 1])
     with izq:
         mapa = pron.dropna(subset=["lat", "lon"]).copy()
         mapa["color"] = mapa["prob_brote"].map(
@@ -110,16 +128,23 @@ with tab1:
         mapa["tam"] = 800 + 6000 * mapa["prob_brote"]
         st.map(mapa, latitude="lat", longitude="lon", color="color", size="tam")
     with der:
-        cols = ["distrito", "provincia", "prob_brote", "q10", "q50", "q90"]
-        nombres = ["Distrito", "Provincia", "Prob. brote", "Casos (p10)",
-                   "Casos (mediana)", "Casos (p90)"]
+        if TIENE_50:
+            cols = ["distrito", "provincia", "prob_brote", "q10", "q25", "q50", "q75", "q90"]
+            nombres = ["Distrito", "Provincia", "Prob. brote", "p10", "p25", "Casos (mediana)", "p75", "p90"]
+        else:
+            cols = ["distrito", "provincia", "prob_brote", "q10", "q50", "q90"]
+            nombres = ["Distrito", "Provincia", "Prob. brote", "Casos (p10)",
+                       "Casos (mediana)", "Casos (p90)"]
         if "y" in pron.columns:  # replay: mostrar lo que realmente ocurrió
             cols, nombres = cols + ["y"], nombres + ["Casos reales"]
         tabla = pron.sort_values("prob_brote", ascending=False)[cols].copy()
         tabla.columns = nombres
-        st.dataframe(tabla.round(2), hide_index=True, width="stretch", height=420,
+        st.dataframe(tabla.round({c: 1 for c in nombres[3:]}), hide_index=True, width="stretch", height=420,
                      column_config={"Prob. brote": st.column_config.ProgressColumn(
                          format="percent", min_value=0, max_value=1)})
+        if TIENE_50:
+            st.caption("Casos de las próximas 4 semanas. Lo más probable: entre p25 y p75 (rango 50%). "
+                       "Con 80% de confianza: entre p10 y p90. Rangos calibrados con el error histórico.")
 
 with tab2:
     n = st.slider("Brigadas disponibles esta semana", 1, 60, 15)
@@ -174,13 +199,13 @@ with tab3:
                "(entrenado solo con datos previos al año evaluado).")
     from src.config import REPORTS
     if (REPORTS / "benchmark_sarima.json").exists():
-        bs = json.loads((REPORTS / "benchmark_sarima.json").read_text())
+        bs = json.loads((REPORTS / "benchmark_sarima.json").read_text(encoding="utf-8"))
         st.subheader("Benchmark econométrico (nivel provincia)")
         st.dataframe(pd.DataFrame({"MAE (casos, 4 semanas)": bs["mae"]}).round(1))
         st.caption(" · ".join(f"Mejora vs {k.replace('mejora_vs_', '').upper()}: {v:.0%}"
                               for k, v in bs.items() if k.startswith("mejora_vs_")))
     if (REPORTS / "ablacion.json").exists():
-        ab = json.loads((REPORTS / "ablacion.json").read_text())
+        ab = json.loads((REPORTS / "ablacion.json").read_text(encoding="utf-8"))
         st.subheader("Ablación: ¿cuánto aporta el clima y El Niño?")
         st.dataframe(pd.DataFrame(ab["comparacion"]).T.astype(str), width="stretch")
     if (REPORTS / "importancia_variables.json").exists():
@@ -190,6 +215,20 @@ with tab3:
         st.caption("Importancia por permutación: cuánto empeora la detección de brotes al desordenar "
                    "cada grupo de variables. Mide capacidad predictiva, no causalidad; las variables "
                    "correlacionadas (temperatura y El Niño) se reparten el crédito.")
+    if cal:
+        st.subheader("¿Qué tan angostos y confiables son los rangos?")
+        tc = pd.DataFrame(cal["evaluacion"]["semanas_con_10+_casos"]).T
+        tc = tc[["cobertura", "ancho_mediano", "ancho_relativo_mediano", "interval_score"]]
+        tc.columns = ["Cobertura real", "Ancho mediano (casos)", "Ancho (× la mediana)",
+                      "Interval score (menor = mejor)"]
+        tc["Cobertura real"] = (100 * tc["Cobertura real"]).round(0).astype(int).astype(str) + "%"
+        st.dataframe(tc, width="stretch")
+        st.caption("Semanas con 10 o más casos, 2008-2025, fuera de muestra. El interval score suma el "
+                   "ancho del rango y castiga cada caso que quedó fuera: un rango 'de 1 a un millón' "
+                   "sale pésimo. El rango 50% se mide con su propio nivel (meta 50%).")
+        from src.config import DOCS
+        if (DOCS / "intervalos_vs_ingenuos.png").exists():
+            st.image(str(DOCS / "intervalos_vs_ingenuos.png"), width=900)
     st.json({k: v for k, v in met.items() if k != "por_anio"}, expanded=False)
 
 with tab4:
