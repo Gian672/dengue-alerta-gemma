@@ -1,0 +1,19 @@
+# Datos: pesados y se regeneran con los scripts
+data/raw/*
+!data/raw/distritos_plantilla.csv
+# Archivos pequeños que no se descargan con un script (se suben para reproducir):
+!data/raw/distritos.csv
+!data/raw/icen.txt
+!data/raw/indices_ec.txt
+data/processed/*
+!data/raw/.gitkeep
+!data/processed/.gitkeep
+
+__pycache__/
+*.pyc
+.venv/
+venv/
+.env
+.ipynb_checkpoints/
+.DS_Store
+.streamlit/secrets.toml
