@@ -1,0 +1,15 @@
+{
+  "resultados": {
+    "gemma4:e4b": {
+      "carga_inicial_s": 33.3,
+      "respuesta_promedio_s": 25.8,
+      "ejemplo_respuesta": "Estimado funcionario, este es un pronóstico y no una certeza.\n\n*   **Priorización:** Ningún distrito supera el umbral de alerta (20%). CHULUCANAS presenta la mayor probabilidad de brote (6%).\n*   **Proyección de Casos:** Lo más probable son 19 casos en la región; con 80% de confianza, entre 0 y 101 casos.\n*   **Necesidades Hospitalarias:** Se proyecta una mediana de 0.4 camas necesarias; con 80% d"
+    },
+    "gemma4:e2b": {
+      "carga_inicial_s": 22.4,
+      "respuesta_promedio_s": 16.0,
+      "ejemplo_respuesta": "Como Vigía Dengue, le proporciono el pronóstico basado en los datos disponibles. Recuerde que esto es un pronóstico.\n\n*   **Distritos a priorizar:**\n    *   CHULUCANAS (MORROPON): 6% de probabilidad de brote, con 7 casos esperados.\n    *   SULLANA (SULLANA): 2% de probabilidad de brote, con 9 casos esperados.\n    *   LA MATANZA (MORROPON): 2% de probabilidad de brote, con 0 casos esperados.\n    * "
+    }
+  },
+  "recomendado": "gemma4:e2b"
+}

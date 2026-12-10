@@ -1,0 +1,115 @@
+{
+  "mae_modelo_q50": 6.906498527927152,
+  "mae_bench_persistencia": 10.28509735878157,
+  "mae_bench_estacional": 18.45426386479018,
+  "skill_vs_persistencia": 0.32849458911244234,
+  "skill_vs_estacional": 0.6257505268956077,
+  "cobertura_intervalo_80": 0.8929888824625667,
+  "pinball_promedio": 2.554340382142288,
+  "auc_brote": 0.9487554312849524,
+  "brier_brote": 0.04068274426629481,
+  "precision_alerta": 0.7758085954807267,
+  "recall_alerta": 0.5797053467968879,
+  "falsas_alarmas_por_cada_100_alertas": 22.419140451927333,
+  "anio_mayor_brote": 2023,
+  "anticipacion": {
+    "anio": 2023,
+    "distritos_con_brote": 49,
+    "alertados_a_tiempo": 16,
+    "semanas_anticipacion_mediana": 3.0
+  },
+  "por_anio": {
+    "2003": {
+      "mae_modelo": 1.797193671869672,
+      "mae_persistencia": 2.4124818577648766
+    },
+    "2004": {
+      "mae_modelo": 0.06100331566590934,
+      "mae_persistencia": 0.07633136094674556
+    },
+    "2005": {
+      "mae_modelo": 0.06272642884498313,
+      "mae_persistencia": 0.08698224852071006
+    },
+    "2006": {
+      "mae_modelo": 0.9230556013750317,
+      "mae_persistencia": 1.3387573964497042
+    },
+    "2007": {
+      "mae_modelo": 0.3240104792216823,
+      "mae_persistencia": 0.4014792899408284
+    },
+    "2008": {
+      "mae_modelo": 1.8977677126076862,
+      "mae_persistencia": 2.525689404934688
+    },
+    "2009": {
+      "mae_modelo": 4.223814093029659,
+      "mae_persistencia": 6.0
+    },
+    "2010": {
+      "mae_modelo": 6.743575875231467,
+      "mae_persistencia": 10.850295857988165
+    },
+    "2011": {
+      "mae_modelo": 0.3337359775890769,
+      "mae_persistencia": 0.3180473372781065
+    },
+    "2012": {
+      "mae_modelo": 1.2075953047550911,
+      "mae_persistencia": 1.43698224852071
+    },
+    "2013": {
+      "mae_modelo": 1.8726886279110246,
+      "mae_persistencia": 2.896449704142012
+    },
+    "2014": {
+      "mae_modelo": 2.1636439346178373,
+      "mae_persistencia": 2.3547169811320754
+    },
+    "2015": {
+      "mae_modelo": 14.898664120601852,
+      "mae_persistencia": 19.388461538461538
+    },
+    "2016": {
+      "mae_modelo": 7.451793489137609,
+      "mae_persistencia": 7.177810650887574
+    },
+    "2017": {
+      "mae_modelo": 37.16192224511739,
+      "mae_persistencia": 53.2310650887574
+    },
+    "2018": {
+      "mae_modelo": 0.47236795712767427,
+      "mae_persistencia": 0.5807692307692308
+    },
+    "2019": {
+      "mae_modelo": 0.14536961750359134,
+      "mae_persistencia": 0.11745562130177514
+    },
+    "2020": {
+      "mae_modelo": 0.2793150709183756,
+      "mae_persistencia": 0.20551523947750364
+    },
+    "2021": {
+      "mae_modelo": 3.5679346883879255,
+      "mae_persistencia": 3.645562130177515
+    },
+    "2022": {
+      "mae_modelo": 7.840391124746515,
+      "mae_persistencia": 11.485798816568048
+    },
+    "2023": {
+      "mae_modelo": 45.69794981059101,
+      "mae_persistencia": 80.22633136094674
+    },
+    "2024": {
+      "mae_modelo": 17.882007944513592,
+      "mae_persistencia": 29.05266272189349
+    },
+    "2025": {
+      "mae_modelo": 1.9693348732209195,
+      "mae_persistencia": 0.8502354788069074
+    }
+  }
+}

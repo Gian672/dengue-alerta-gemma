@@ -1,0 +1,43 @@
+"""Ablación: ¿cuánto aporta el clima y El Niño al pronóstico?
+
+Compara el backtest SIN clima (reports/metricas_sin_clima.json) contra el
+backtest CON clima (reports/metricas.json).
+
+    python -m src.ablacion
+"""
+import json
+
+from .config import METRICAS, REPORTS
+
+SIN = REPORTS / "metricas_sin_clima.json"
+SALIDA = REPORTS / "ablacion.json"
+CLAVES = {
+    "mae_modelo_q50": ("Error medio (MAE, casos por distrito)", "menor"),
+    "skill_vs_persistencia": ("Mejora vs. persistencia", "mayor"),
+    "cobertura_intervalo_80": ("Cobertura intervalo 80%", "cerca de 0.80"),
+    "auc_brote": ("AUC detección de brotes", "mayor"),
+    "recall_alerta": ("Brotes detectados (recall)", "mayor"),
+    "precision_alerta": ("Precisión de las alertas", "mayor"),
+}
+
+
+def comparar() -> dict:
+    sin, con = json.loads(SIN.read_text()), json.loads(METRICAS.read_text())
+    filas = {}
+    for k, (nombre, mejor) in CLAVES.items():
+        if k in sin and k in con:
+            filas[nombre] = {"sin_clima": round(sin[k], 3), "con_clima": round(con[k], 3),
+                             "mejor_si": mejor}
+    a_sin, a_con = sin["anticipacion"], con["anticipacion"]
+    filas["Distritos alertados a tiempo (año de mayor brote)"] = {
+        "sin_clima": f"{a_sin['alertados_a_tiempo']} de {a_sin['distritos_con_brote']}",
+        "con_clima": f"{a_con['alertados_a_tiempo']} de {a_con['distritos_con_brote']}",
+        "mejor_si": "mayor"}
+    out = {"comparacion": filas,
+           "reduccion_error_pct": round(100 * (1 - con["mae_modelo_q50"] / sin["mae_modelo_q50"]), 1)}
+    SALIDA.write_text(json.dumps(out, indent=2, ensure_ascii=False))
+    return out
+
+
+if __name__ == "__main__":
+    print(json.dumps(comparar(), indent=2, ensure_ascii=False))

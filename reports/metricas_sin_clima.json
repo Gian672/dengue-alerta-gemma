@@ -1,0 +1,115 @@
+{
+  "mae_modelo_q50": 7.396710513984583,
+  "mae_bench_persistencia": 10.28509735878157,
+  "mae_bench_estacional": 18.45426386479018,
+  "skill_vs_persistencia": 0.28083223172708616,
+  "skill_vs_estacional": 0.5991869105059704,
+  "cobertura_intervalo_80": 0.9160850845061371,
+  "pinball_promedio": 2.7059100843824075,
+  "auc_brote": 0.9518554725641066,
+  "brier_brote": 0.03670693412892161,
+  "precision_alerta": 0.6947422154160285,
+  "recall_alerta": 0.6758814765767257,
+  "falsas_alarmas_por_cada_100_alertas": 30.525778458397145,
+  "anio_mayor_brote": 2023,
+  "anticipacion": {
+    "anio": 2023,
+    "distritos_con_brote": 49,
+    "alertados_a_tiempo": 17,
+    "semanas_anticipacion_mediana": 6.0
+  },
+  "por_anio": {
+    "2003": {
+      "mae_modelo": 1.7043981883690724,
+      "mae_persistencia": 2.4124818577648766
+    },
+    "2004": {
+      "mae_modelo": 0.06256007730139145,
+      "mae_persistencia": 0.07633136094674556
+    },
+    "2005": {
+      "mae_modelo": 0.05207100591715976,
+      "mae_persistencia": 0.08698224852071006
+    },
+    "2006": {
+      "mae_modelo": 0.9005361945832742,
+      "mae_persistencia": 1.3387573964497042
+    },
+    "2007": {
+      "mae_modelo": 0.30639578489037184,
+      "mae_persistencia": 0.4014792899408284
+    },
+    "2008": {
+      "mae_modelo": 1.8489733848358436,
+      "mae_persistencia": 2.525689404934688
+    },
+    "2009": {
+      "mae_modelo": 4.104073460069196,
+      "mae_persistencia": 6.0
+    },
+    "2010": {
+      "mae_modelo": 7.527924331503407,
+      "mae_persistencia": 10.850295857988165
+    },
+    "2011": {
+      "mae_modelo": 0.33370232995704874,
+      "mae_persistencia": 0.3180473372781065
+    },
+    "2012": {
+      "mae_modelo": 1.190185263002863,
+      "mae_persistencia": 1.43698224852071
+    },
+    "2013": {
+      "mae_modelo": 1.9577222144904223,
+      "mae_persistencia": 2.896449704142012
+    },
+    "2014": {
+      "mae_modelo": 2.177665602444016,
+      "mae_persistencia": 2.3547169811320754
+    },
+    "2015": {
+      "mae_modelo": 14.62392114617419,
+      "mae_persistencia": 19.388461538461538
+    },
+    "2016": {
+      "mae_modelo": 6.477679066162386,
+      "mae_persistencia": 7.177810650887574
+    },
+    "2017": {
+      "mae_modelo": 36.36922372409932,
+      "mae_persistencia": 53.2310650887574
+    },
+    "2018": {
+      "mae_modelo": 0.896948000839932,
+      "mae_persistencia": 0.5807692307692308
+    },
+    "2019": {
+      "mae_modelo": 0.09169213426593821,
+      "mae_persistencia": 0.11745562130177514
+    },
+    "2020": {
+      "mae_modelo": 0.21623840796188426,
+      "mae_persistencia": 0.20551523947750364
+    },
+    "2021": {
+      "mae_modelo": 3.4990920070188984,
+      "mae_persistencia": 3.645562130177515
+    },
+    "2022": {
+      "mae_modelo": 7.485770666238349,
+      "mae_persistencia": 11.485798816568048
+    },
+    "2023": {
+      "mae_modelo": 50.15100609137525,
+      "mae_persistencia": 80.22633136094674
+    },
+    "2024": {
+      "mae_modelo": 26.779673764747034,
+      "mae_persistencia": 29.05266272189349
+    },
+    "2025": {
+      "mae_modelo": 1.4801563602260601,
+      "mae_persistencia": 0.8502354788069074
+    }
+  }
+}

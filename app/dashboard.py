@@ -1,0 +1,218 @@
+"""Dashboard: mapa de riesgo, plan de brigadas, backtest y chat con Gemma.
+
+    streamlit run app/dashboard.py
+"""
+import json
+import sys
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+import streamlit as st
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from src.config import (GEMMA_MODEL, METRICAS, PRED_BACKTEST, PRON_ACTUAL,  # noqa: E402
+                        UMBRAL_ALERTA)
+from src.optimizacion import asignar_brigadas  # noqa: E402
+
+st.set_page_config(page_title="Vigía Dengue", page_icon="🦟", layout="wide")
+
+
+@st.cache_data
+def cargar():
+    pron = pd.read_csv(PRON_ACTUAL, dtype={"ubigeo": str}, parse_dates=["fecha"])
+    back = pd.read_csv(PRED_BACKTEST, dtype={"ubigeo": str}, parse_dates=["fecha"])
+    met = json.loads(Path(METRICAS).read_text())
+    return pron, back, met
+
+
+if not Path(PRON_ACTUAL).exists():
+    st.error("Primero corre el pipeline: `python -m src.pipeline --sintetico` "
+             "(o con datos reales).")
+    st.stop()
+
+pron, back, met = cargar()
+
+# --- Modo replay: ver lo que el sistema habría dicho en una semana pasada
+from src import herramientas  # noqa: E402
+
+with st.sidebar:
+    st.header("Semana a analizar")
+    fechas = sorted(back["fecha"].unique(), reverse=True)
+    opciones = ["Actual"] + [pd.Timestamp(f).strftime("%Y-%m-%d") for f in fechas]
+    eleccion = st.selectbox("Pronóstico", opciones,
+                            help="Elige una fecha pasada para ver qué habría alertado el "
+                                 "sistema (pronóstico fuera de muestra del backtest).")
+if eleccion == "Actual":
+    herramientas.FECHA_REPLAY = None
+else:
+    herramientas.FECHA_REPLAY = eleccion
+    pron = back[back["fecha"] == pd.Timestamp(eleccion)].copy()
+    st.sidebar.info("Modo replay: comparando el pronóstico con lo que realmente pasó.")
+
+st.title("🦟 Vigía Dengue")
+st.caption(f"Alerta temprana de dengue por distrito · Pronóstico para las 4 semanas "
+           f"siguientes a {pron['fecha'].max():%d/%m/%Y} · Asistente: Gemma local ({GEMMA_MODEL})")
+
+# --- Modo replay: pronóstico (hecho sin conocer el futuro) vs. realidad
+if "y" in pron.columns:
+    fecha_r = pd.Timestamp(eleccion)
+    anio_r = fecha_r.year
+    st.subheader(f"🔁 Replay: lo que el modelo dijo el {fecha_r:%d/%m/%Y} vs. lo que pasó")
+    st.caption(f"Este pronóstico se hizo con un modelo entrenado SOLO con datos anteriores a "
+               f"{anio_r} (backtest walk-forward con purga): el modelo no conocía lo que vino después.")
+    real = pron["y"].sum()
+    alertados = pron["prob_brote"] >= UMBRAL_ALERTA
+    con_brote = pron["brote_real"] == 1
+    r1, r2, r3, r4 = st.columns(4)
+    r1.metric("Casos pronosticados (mediana)", f"{pron['q50'].sum():,.0f}",
+              help="Suma de las medianas distritales, próximas 4 semanas")
+    r2.metric("Escenario pesimista (p90)", f"{pron['q90'].sum():,.0f}")
+    r3.metric("Casos reales (4 semanas)", f"{real:,.0f}")
+    r4.metric("Brotes reales que fueron alertados",
+              f"{int((alertados & con_brote).sum())} de {int(con_brote.sum())}",
+              help=f"Distritos con brote real y probabilidad pronosticada ≥ {UMBRAL_ALERTA:.0%}")
+    comp = pron.sort_values("y", ascending=False).head(10)[
+        ["distrito", "provincia", "prob_brote", "q10", "q50", "q90", "y"]].copy()
+    comp["¿Dentro del rango 80%?"] = np.where((comp["y"] >= comp["q10"]) & (comp["y"] <= comp["q90"]),
+                                             "✅", "❌")
+    comp.columns = ["Distrito", "Provincia", "Prob. brote", "p10", "Mediana", "p90", "Casos reales",
+                    "¿Dentro del rango 80%?"]
+    with st.expander("Los 10 distritos con más casos reales: pronóstico vs. realidad", expanded=True):
+        st.dataframe(comp.round(0), hide_index=True, width="stretch",
+                     column_config={"Prob. brote": st.column_config.ProgressColumn(
+                         format="percent", min_value=0, max_value=1)})
+    st.divider()
+
+# --- Indicadores del modelo (backtest fuera de muestra)
+c1, c2, c3, c4 = st.columns(4)
+c1.metric("Distritos en alerta", int((pron["prob_brote"] >= UMBRAL_ALERTA).sum()),
+          help=f"Probabilidad de brote ≥ {UMBRAL_ALERTA:.0%}")
+c2.metric("Mejora vs. benchmark", f"{met['skill_vs_persistencia']:.0%}",
+          help="Reducción del error frente a 'seguirá igual que las últimas semanas'")
+c3.metric("Cobertura intervalo 80%", f"{met['cobertura_intervalo_80']:.0%}",
+          help="Idealmente cerca de 80%: el intervalo está bien calibrado")
+ant = met["anticipacion"]
+c4.metric(f"Anticipación en {ant['anio']}",
+          f"{ant['semanas_anticipacion_mediana'] or '–'} sem.",
+          help=f"{ant['alertados_a_tiempo']} de {ant['distritos_con_brote']} brotes alertados a tiempo")
+
+tab1, tab2, tab5, tab3, tab4 = st.tabs(["Mapa de riesgo", "Plan de brigadas", "Recursos (Monte Carlo)",
+                                        "Backtest", "Asistente Gemma"])
+
+with tab1:
+    izq, der = st.columns([3, 2])
+    with izq:
+        mapa = pron.dropna(subset=["lat", "lon"]).copy()
+        mapa["color"] = mapa["prob_brote"].map(
+            lambda p: "#d62728" if p >= UMBRAL_ALERTA else ("#ff9f1c" if p >= UMBRAL_ALERTA / 2
+                                                            else "#2ca02c"))
+        mapa["tam"] = 800 + 6000 * mapa["prob_brote"]
+        st.map(mapa, latitude="lat", longitude="lon", color="color", size="tam")
+    with der:
+        cols = ["distrito", "provincia", "prob_brote", "q10", "q50", "q90"]
+        nombres = ["Distrito", "Provincia", "Prob. brote", "Casos (p10)",
+                   "Casos (mediana)", "Casos (p90)"]
+        if "y" in pron.columns:  # replay: mostrar lo que realmente ocurrió
+            cols, nombres = cols + ["y"], nombres + ["Casos reales"]
+        tabla = pron.sort_values("prob_brote", ascending=False)[cols].copy()
+        tabla.columns = nombres
+        st.dataframe(tabla.round(2), hide_index=True, width="stretch", height=420,
+                     column_config={"Prob. brote": st.column_config.ProgressColumn(
+                         format="percent", min_value=0, max_value=1)})
+
+with tab2:
+    n = st.slider("Brigadas disponibles esta semana", 1, 60, 15)
+    esc = st.radio("Escenario", ["Central (mediana)", "Pesimista (p90)"], horizontal=True)
+    plan = asignar_brigadas(pron, n, criterio="q90" if "Pesimista" in esc else "q50")
+    st.metric("Casos evitados (estimado)", f"{plan['casos_evitados'].sum():,.0f}")
+    st.bar_chart(plan.set_index("distrito")["brigadas"])
+    st.dataframe(plan, hide_index=True, width="stretch")
+    st.caption("Supuesto: cada brigada evita ~15% de los casos restantes del distrito "
+               "(rendimientos decrecientes). Calibrar con la DIRESA.")
+
+with tab5:
+    from src.montecarlo import resumen, simular
+    opciones = ["Toda la región"] + sorted(pron["provincia"].dropna().unique().tolist())
+    c1, c2, c3 = st.columns(3)
+    alcance = c1.selectbox("Alcance", opciones)
+    cap = c2.number_input("Camas disponibles para dengue", 0, 5000, 50)
+    cap_uci = c3.number_input("Camas UCI disponibles", 0, 500, 5)
+    sel = pron if alcance == "Toda la región" else pron[pron["provincia"] == alcance]
+    sim = simular(sel)
+    r = resumen(sim, cap, cap_uci)
+    m1, m2, m3, m4 = st.columns(4)
+    m1.metric("Camas (mediana)", f"{r['camas']['mediana']:.0f}")
+    m2.metric("Camas (p90)", f"{r['camas']['p90']:.0f}", help="Solo 10% de los escenarios necesitan más")
+    m3.metric("Prob. superar camas", f"{r['prob_superar_camas_pct']}%")
+    m4.metric("Prob. superar UCI", f"{r['prob_superar_uci_pct']}%")
+    import altair as alt
+    conteo, bordes = np.histogram(sim["camas"], bins=30)
+    hist = pd.DataFrame({"desde": bordes[:-1], "hasta": bordes[1:], "escenarios": conteo,
+                         "supera": np.where(bordes[:-1] >= cap, "Sí", "No")})
+    graf = alt.Chart(hist).mark_bar().encode(
+        x=alt.X("desde:Q", bin="binned", title="Camas ocupadas en la semana pico"),
+        x2="hasta:Q",
+        y=alt.Y("escenarios:Q", title="Escenarios simulados", scale=alt.Scale(domainMin=0)),
+        color=alt.Color("supera:N", legend=alt.Legend(title="Supera la capacidad"),
+                        scale=alt.Scale(domain=["No", "Sí"], range=["#0F766E", "#D9534F"])),
+        tooltip=["desde:Q", "hasta:Q", "escenarios:Q"]).properties(height=320)
+    regla = alt.Chart(pd.DataFrame({"x": [cap]})).mark_rule(strokeDash=[6, 4], color="#1B2B2E").encode(x="x:Q")
+    st.altair_chart(graf + regla, width="stretch")
+    st.caption(f"{r['supuestos']['escenarios']:,} escenarios simulados. Tasas de severidad: "
+               f"{r['supuestos']['tasas_severidad']}. Supuestos ajustables: estancia "
+               f"{r['supuestos']['dias_hospital']} días (hospital), {r['supuestos']['dias_uci']} (UCI), "
+               f"factor pico {r['supuestos']['factor_pico']}.")
+
+with tab3:
+    anio = st.selectbox("Año de prueba", sorted(back["anio"].unique(), reverse=True),
+                        index=sorted(back["anio"].unique(), reverse=True).index(ant["anio"]))
+    b = back[back["anio"] == anio].groupby("fecha")[["y", "q50", "bench_persistencia"]].sum()
+    b.columns = ["Real", "Modelo (mediana)", "Benchmark persistencia"]
+    st.line_chart(b)
+    st.caption("Cada punto es un pronóstico hecho SIN conocer el futuro "
+               "(entrenado solo con datos previos al año evaluado).")
+    from src.config import REPORTS
+    if (REPORTS / "benchmark_sarima.json").exists():
+        bs = json.loads((REPORTS / "benchmark_sarima.json").read_text())
+        st.subheader("Benchmark econométrico (nivel provincia)")
+        st.dataframe(pd.DataFrame({"MAE (casos, 4 semanas)": bs["mae"]}).round(1))
+        st.caption(" · ".join(f"Mejora vs {k.replace('mejora_vs_', '').upper()}: {v:.0%}"
+                              for k, v in bs.items() if k.startswith("mejora_vs_")))
+    if (REPORTS / "ablacion.json").exists():
+        ab = json.loads((REPORTS / "ablacion.json").read_text())
+        st.subheader("Ablación: ¿cuánto aporta el clima y El Niño?")
+        st.dataframe(pd.DataFrame(ab["comparacion"]).T.astype(str), width="stretch")
+    if (REPORTS / "importancia_variables.json").exists():
+        iv = json.loads((REPORTS / "importancia_variables.json").read_text(encoding="utf-8"))
+        st.subheader(f"¿Qué explica las alertas? (importancia de variables, {iv['anio_evaluado']})")
+        st.bar_chart(pd.Series(iv["por_grupo_pct"], name="% del poder predictivo"), horizontal=True)
+        st.caption("Importancia por permutación: cuánto empeora la detección de brotes al desordenar "
+                   "cada grupo de variables. Mide capacidad predictiva, no causalidad; las variables "
+                   "correlacionadas (temperatura y El Niño) se reparten el crédito.")
+    st.json({k: v for k, v in met.items() if k != "por_anio"}, expanded=False)
+
+with tab4:
+    st.write("Pregúntale a Gemma, por ejemplo: *¿Qué distritos debo priorizar esta semana?* "
+             "· *Tengo 12 brigadas, ¿dónde las mando?* · *¿Cómo está el Distrito 04?*")
+    if "chat" not in st.session_state:
+        st.session_state.chat = []
+    for m in st.session_state.chat:
+        st.chat_message(m["role"]).write(m["content"])
+    if pregunta := st.chat_input("Escribe tu pregunta"):
+        st.chat_message("user").write(pregunta)
+        with st.chat_message("assistant"):
+            with st.spinner("Gemma está consultando el modelo..."):
+                try:
+                    from src.agente import responder
+                    out = responder(pregunta, historial=st.session_state.chat)
+                    st.write(out["respuesta"])
+                    with st.expander("Herramientas usadas por Gemma"):
+                        st.json(out["herramientas_usadas"])
+                    texto = out["respuesta"]
+                except RuntimeError as e:
+                    st.error(str(e))
+                    texto = None
+        st.session_state.chat.append({"role": "user", "content": pregunta})
+        if texto:
+            st.session_state.chat.append({"role": "assistant", "content": texto})
