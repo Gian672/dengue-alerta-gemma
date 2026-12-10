@@ -79,7 +79,28 @@ El pronóstico final es el **promedio** de ambos. Como el modelo de crecimiento 
 2. **Purga:** la etiqueta de la semana t usa casos hasta t+4, así que se eliminan del entrenamiento las semanas que "miran" dentro del año evaluado (técnica descrita por López de Prado para backtests).
 3. **Retraso de notificación:** ver la sección 2.
 
-**La prueba de fuego, el replay del 5 de marzo de 2023:** con datos solo hasta 2022, el modelo pronosticó 3,311 casos (escenario pesimista: 6,455). Hubo **4,831**, dentro del rango. De los 28 distritos que tuvieron brote, **24 fueron alertados**.
+**La prueba de fuego, el replay del 5 de marzo de 2023:** con datos solo hasta 2022, el modelo pronosticó 3,311 casos (escenario pesimista con el rango calibrado: 8,714; sin calibrar: 6,455). Hubo **4,831**, dentro del rango. De los 28 distritos que tuvieron brote, **24 fueron alertados**.
+
+### 4b. Calibración del rango y "¿no es muy ancho?"
+
+**El problema detectado:** la cobertura del intervalo 80% en todo el backtest era 89%, pero ese número está **inflado** por las semanas con 0 casos (ahí acertar es trivial). En las semanas con 10 o más casos, el intervalo original cubría solo **61%**: se quedaba corto en los brotes.
+
+**La solución: conformal quantile regression (CQR) por niveles** (`src/calibracion.py`). Para cada año, se miden en los **años anteriores** (con 5 semanas de purga) los errores del intervalo en escala log(1+casos), y se ensancha o angosta el intervalo lo justo para cubrir 80%. Se calibra por separado según el tamaño de la mediana (0, 1–4, 5–19, 20–99 y 100+ casos). Además se deriva un **rango central del 50%** (p25–p75) y se calibra igual.
+
+**Cómo se evalúa que el rango no sea "de 1 a un millón":** con el **interval score** (Gneiting y Raftery, 2007), que suma el ancho y castiga con 2/α cada caso fuera del rango. Semanas con ≥10 casos, 2008–2025 (n = 6,313 distrito-semanas):
+
+| Método (rango 80%) | Cobertura real | Ancho (× la mediana) | Interval score |
+|---|---|---|---|
+| Vigía Dengue original | 61% | 2.06 | 473 |
+| **Vigía Dengue calibrado** | **74%** | 2.98 | **446** |
+| Ingenuo: persistencia + error histórico | 71% | 3.65 | 596 |
+| Ingenuo: climatología del distrito | 22% | 0.38 | 1,078 |
+
+El rango del 50% calibrado cubre 46% (meta 50%) y mide 1.35 veces la mediana.
+
+**Interpretación:** el rango es más angosto que el ingenuo con una cobertura parecida, y con mejor puntaje. La climatología muestra la trampa contraria: un rango angosto que casi nunca acierta saca el peor puntaje. La calibración ensancha un poco el rango, pero lo hace **confiable**: en el replay de marzo de 2023, los 10 distritos con más casos quedaron dentro de su rango del 80%.
+
+**Lo que no se hizo y por qué:** calcular el rango directamente para el total del departamento lo volvía mucho más ancho (las colas de los brotes son pesadas), así que el total se sigue mostrando como suma de los distritos, que es un techo prudente.
 
 ---
 
@@ -164,7 +185,7 @@ Simula **10,000 escenarios** combinando tres fuentes de incertidumbre:
 
 | Incertidumbre | De dónde sale |
 |---|---|
-| Cuántos casos habrá | Cuantiles del pronóstico (q10, q50, q90) |
+| Cuántos casos habrá | Cuantiles del pronóstico (q10, q50, q90), ya calibrados |
 | Qué % se hospitaliza o va a UCI | **Calibrado con el CSV del CDC**, Piura 2012–2025: **12.3%** con signos de alarma (±3.8 pp), **0.32%** grave (±0.09 pp) |
 | Cuántos días ocupa la cama | **Supuesto**: 3–5 días (hospital), 5–10 (UCI); factor pico 1.3 |
 
@@ -196,6 +217,7 @@ Desde 2012 se usa la clasificación de la OMS de 2009 (con o sin signos de alarm
 - "Con datos solo hasta 2022, habría alertado 24 de los 28 distritos que tuvieron brote el 5 de marzo de 2023."
 - "Le gana en 9% al SARIMA, el método econométrico clásico."
 - "El efecto del clima es no lineal: un modelo lineal no lo captura."
+- "Nuestro rango no es 'de 1 a un millón': lo medimos con interval score y es 25% mejor que el intervalo ingenuo de persistencia; el rango calibrado mide 3.0 veces la mediana, frente a 3.7 del ingenuo, y cubre más."
 
 **No:**
 - Mostrar resultados dentro de muestra como si fueran predicción.
@@ -208,6 +230,7 @@ Desde 2012 se usa la clasificación de la OMS de 2009 (con o sin signos de alarm
 
 - Hyndman, R. y Athanasopoulos, G. *Forecasting: Principles and Practice* (en línea): regresión armónica dinámica, benchmarks y evaluación.
 - López de Prado, M. (2018). *Advances in Financial Machine Learning*: backtesting, purga, *look-ahead bias*.
-- Gneiting, T. y Raftery, A. (2007). "Strictly Proper Scoring Rules, Prediction, and Estimation".
+- Gneiting, T. y Raftery, A. (2007). "Strictly Proper Scoring Rules, Prediction, and Estimation". *Journal of the American Statistical Association*.
+- Romano, Y., Patterson, E. y Candès, E. (2019). "Conformalized Quantile Regression". *NeurIPS*.
 - Takahashi, K., Montecinos, A., Goubanova, K. y Dewitte, B. (2011). "ENSO regimes: Reinterpreting the canonical and Modoki El Niño". *Geophysical Research Letters*.
 - ENFEN (2012). Nota técnica: definición operacional del Índice Costero El Niño (ICEN).
