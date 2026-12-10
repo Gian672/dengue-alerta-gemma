@@ -1,0 +1,138 @@
+{
+  "metodo": "Conformal quantile regression por niveles (walk-forward, solo años previos, purga de 5 semanas); evaluación 2008-2025",
+  "evaluacion": {
+    "todas_las_semanas": {
+      "Vigía Dengue original (p10-p90)": {
+        "n": 60840,
+        "cobertura": 0.878,
+        "ancho_mediano": 0.0,
+        "ancho_relativo_mediano": 0.0,
+        "interval_score": 52.6
+      },
+      "Vigía Dengue calibrado (p10-p90)": {
+        "n": 60840,
+        "cobertura": 0.901,
+        "ancho_mediano": 0.0,
+        "ancho_relativo_mediano": 0.0,
+        "interval_score": 50.4
+      },
+      "Vigía Dengue calibrado 50% (p25-p75)": {
+        "n": 60840,
+        "cobertura": 0.809,
+        "ancho_mediano": 0.0,
+        "ancho_relativo_mediano": 0.0,
+        "interval_score": 29.7
+      },
+      "Ingenuo: persistencia + error histórico": {
+        "n": 60840,
+        "cobertura": 0.905,
+        "ancho_mediano": 0.0,
+        "ancho_relativo_mediano": 0.0,
+        "interval_score": 67.4
+      },
+      "Ingenuo: climatología del distrito": {
+        "n": 60840,
+        "cobertura": 0.848,
+        "ancho_mediano": 0.0,
+        "ancho_relativo_mediano": 0.0,
+        "interval_score": 120.5
+      }
+    },
+    "semanas_con_10+_casos": {
+      "Vigía Dengue original (p10-p90)": {
+        "n": 6313,
+        "cobertura": 0.615,
+        "ancho_mediano": 56.7,
+        "ancho_relativo_mediano": 2.06,
+        "interval_score": 473.3
+      },
+      "Vigía Dengue calibrado (p10-p90)": {
+        "n": 6313,
+        "cobertura": 0.742,
+        "ancho_mediano": 85.1,
+        "ancho_relativo_mediano": 2.98,
+        "interval_score": 445.6
+      },
+      "Vigía Dengue calibrado 50% (p25-p75)": {
+        "n": 6313,
+        "cobertura": 0.456,
+        "ancho_mediano": 36.9,
+        "ancho_relativo_mediano": 1.35,
+        "interval_score": 266.7
+      },
+      "Ingenuo: persistencia + error histórico": {
+        "n": 6313,
+        "cobertura": 0.712,
+        "ancho_mediano": 102.2,
+        "ancho_relativo_mediano": 3.65,
+        "interval_score": 596.3
+      },
+      "Ingenuo: climatología del distrito": {
+        "n": 6313,
+        "cobertura": 0.222,
+        "ancho_mediano": 11.2,
+        "ancho_relativo_mediano": 0.38,
+        "interval_score": 1078.1
+      }
+    },
+    "2023_semanas_con_10+_casos": {
+      "Vigía Dengue original (p10-p90)": {
+        "n": 1472,
+        "cobertura": 0.614,
+        "ancho_mediano": 59.2,
+        "ancho_relativo_mediano": 1.68,
+        "interval_score": 616.8
+      },
+      "Vigía Dengue calibrado (p10-p90)": {
+        "n": 1472,
+        "cobertura": 0.779,
+        "ancho_mediano": 84.5,
+        "ancho_relativo_mediano": 2.39,
+        "interval_score": 529.8
+      },
+      "Vigía Dengue calibrado 50% (p25-p75)": {
+        "n": 1472,
+        "cobertura": 0.463,
+        "ancho_mediano": 40.1,
+        "ancho_relativo_mediano": 1.16,
+        "interval_score": 351.1
+      },
+      "Ingenuo: persistencia + error histórico": {
+        "n": 1472,
+        "cobertura": 0.749,
+        "ancho_mediano": 174.8,
+        "ancho_relativo_mediano": 4.32,
+        "interval_score": 896.0
+      },
+      "Ingenuo: climatología del distrito": {
+        "n": 1472,
+        "cobertura": 0.054,
+        "ancho_mediano": 6.2,
+        "ancho_relativo_mediano": 0.13,
+        "interval_score": 1816.4
+      }
+    }
+  },
+  "ajustes_pronostico_actual": {
+    "0": {
+      "ajuste_log_80": 0.0,
+      "ajuste_log_50": 0.0
+    },
+    "1-4": {
+      "ajuste_log_80": 0.128,
+      "ajuste_log_50": 0.131
+    },
+    "5-19": {
+      "ajuste_log_80": 0.19,
+      "ajuste_log_50": 0.076
+    },
+    "20-99": {
+      "ajuste_log_80": 0.196,
+      "ajuste_log_50": 0.134
+    },
+    "100+": {
+      "ajuste_log_80": 0.243,
+      "ajuste_log_50": 0.101
+    }
+  }
+}
