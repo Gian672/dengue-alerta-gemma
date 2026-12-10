@@ -47,12 +47,12 @@ def calibrar(departamento="PIURA", desde=2012) -> dict:
     tasas = {"alarma_media": float(alarma.mean()), "alarma_sd": float(alarma.std()),
              "grave_media": float(grave.mean()), "grave_sd": float(grave.std()),
              "fuente": f"CDC-MINSA, {departamento} {desde}-{t.index.max()}, {len(t)} años"}
-    TASAS.write_text(json.dumps(tasas, indent=2, ensure_ascii=False))
+    TASAS.write_text(json.dumps(tasas, indent=2, ensure_ascii=False), encoding="utf-8")
     return tasas
 
 
 def _tasas():
-    return json.loads(TASAS.read_text()) if TASAS.exists() else TASAS_DEFECTO
+    return json.loads(TASAS.read_text(encoding="utf-8")) if TASAS.exists() else TASAS_DEFECTO
 
 
 def _beta(rng, media, sd, n):

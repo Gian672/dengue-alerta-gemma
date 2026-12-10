@@ -49,6 +49,7 @@ def ranking_riesgo(top: int = 10) -> dict:
             {"distrito": r.distrito, "provincia": r.provincia,
              "probabilidad_brote_pct": round(100 * r.prob_brote),
              "casos_esperados": round(r.q50), "rango_80pct": [round(r.q10), round(r.q90)],
+             "rango_50pct": [round(getattr(r, "q25", r.q10)), round(getattr(r, "q75", r.q90))],
              "en_alerta": bool(r.prob_brote >= UMBRAL_ALERTA)}
             for r in p.itertuples()],
     }
@@ -74,6 +75,7 @@ def detalle_distrito(distrito: str) -> dict:
         "en_alerta": bool(r["prob_brote"] >= UMBRAL_ALERTA),
         "casos_esperados_prox_4_semanas": round(float(r["q50"])),
         "rango_80pct": [round(float(r["q10"])), round(float(r["q90"]))],
+        "rango_50pct": [round(float(r.get("q25", r["q10"]))), round(float(r.get("q75", r["q90"])))],
         "umbral_brote_casos": round(float(r["umbral_brote"])),
         "casos_ultimas_4_semanas": int(h.tail(4)["casos"].sum()),
         "casos_4_semanas_previas": int(h.tail(8).head(4)["casos"].sum()),
@@ -99,13 +101,27 @@ def plan_brigadas(n_brigadas: int = 10, escenario: str = "central") -> dict:
     }
 
 
+def _cobertura_calibrada() -> dict:
+    """Cobertura real de los rangos calibrados en semanas con 10+ casos (reports/calibracion.json)."""
+    f = METRICAS.parent / "calibracion.json"
+    if not f.exists():
+        return {}
+    t = json.loads(f.read_text(encoding="utf-8"))["evaluacion"]["semanas_con_10+_casos"]
+    return {"cobertura_real_rango_80pct_en_semanas_con_10_o_mas_casos":
+            round(100 * t["Vigía Dengue calibrado (p10-p90)"]["cobertura"]),
+            "cobertura_real_rango_50pct_en_semanas_con_10_o_mas_casos":
+            round(100 * t["Vigía Dengue calibrado 50% (p25-p75)"]["cobertura"]),
+            "nota_cobertura": "la cobertura de 'todas las semanas' está inflada por semanas con 0 casos"}
+
+
 def desempeno_modelo() -> dict:
     """Qué tan bueno fue el modelo en el backtest (fuera de muestra)."""
-    m = json.loads(METRICAS.read_text())
+    m = json.loads(METRICAS.read_text(encoding="utf-8"))
     return {
         "mejora_vs_benchmark_persistencia_pct": round(100 * m["skill_vs_persistencia"]),
         "mejora_vs_benchmark_estacional_pct": round(100 * m["skill_vs_estacional"]),
         "cobertura_intervalo_80pct": round(100 * m["cobertura_intervalo_80"]),
+        **_cobertura_calibrada(),
         "auc_deteccion_brotes": round(m.get("auc_brote", float("nan")), 2),
         "falsas_alarmas_por_cada_100_alertas": round(m.get("falsas_alarmas_por_cada_100_alertas", 0)),
         "anticipacion_en_el_mayor_brote": m["anticipacion"],

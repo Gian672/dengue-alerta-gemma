@@ -152,7 +152,7 @@ def metricas(pred: pd.DataFrame) -> dict:
         int(a): {"mae_modelo": float(np.mean(np.abs(g["y"] - g["q50"]))),
                  "mae_persistencia": float(np.nanmean(np.abs(g["y"] - g["bench_persistencia"])))}
         for a, g in p.groupby("anio")}
-    METRICAS.write_text(json.dumps(m, indent=2, ensure_ascii=False))
+    METRICAS.write_text(json.dumps(m, indent=2, ensure_ascii=False), encoding="utf-8")
     return m
 
 

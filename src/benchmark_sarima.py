@@ -140,7 +140,7 @@ def correr(anios=None) -> dict:
         "sarima": "ARIMA(1,0,1) + Fourier K=2 (estacionalidad anual) sobre log(1+casos)",
         "sarimax": "SARIMA + lluvia 4 semanas e ICEN, ambos rezagados (conocidos al pronosticar)",
     }
-    REPORTE.write_text(json.dumps(rep, indent=2, ensure_ascii=False))
+    REPORTE.write_text(json.dumps(rep, indent=2, ensure_ascii=False), encoding="utf-8")
     return rep
 
 

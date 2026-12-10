@@ -8,8 +8,8 @@ import json
 
 import pandas as pd
 
-from . import datos_sinteticos, features, modelo, procesar
-from .config import PANEL
+from . import calibracion, datos_sinteticos, features, modelo, procesar
+from .config import PANEL, PRON_ACTUAL
 
 
 def main():
@@ -37,14 +37,18 @@ def main():
     modelo.grafico_backtest(pred)
 
     print("4) Pronóstico actual")
-    pron = modelo.pronostico_actual(df)
+    modelo.pronostico_actual(df)
+
+    print("5) Calibración conformal de los intervalos (80% y 50%)")
+    calibracion.main()
+    pron = pd.read_csv(PRON_ACTUAL)
 
     print("\n=== RESULTADOS ===")
     resumen = {k: (round(v, 3) if isinstance(v, float) else v)
                for k, v in m.items() if k != "por_anio"}
     print(json.dumps(resumen, indent=2, ensure_ascii=False))
     print("\nTop 5 distritos por riesgo:")
-    print(pron[["distrito", "prob_brote", "q10", "q50", "q90"]].head().round(2).to_string(index=False))
+    print(pron[["distrito", "prob_brote", "q10", "q25", "q50", "q75", "q90"]].head().round(2).to_string(index=False))
 
 
 if __name__ == "__main__":

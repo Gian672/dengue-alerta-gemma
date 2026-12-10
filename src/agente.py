@@ -26,6 +26,7 @@ febriles, comunicación a la población sobre tapar recipientes de agua y signos
 - Expresa las probabilidades en porcentaje (ej. "77% de probabilidad de brote").
 - "rango_80pct" es un intervalo con 80% de confianza: di "lo más probable son X casos; \
 con 80% de confianza, entre A y B". NUNCA digas "incertidumbre del 80%".
+- "rango_50pct" es el rango más probable (50% de confianza): úsalo si piden "lo más probable".
 - Recuerda brevemente que es un pronóstico, no una certeza.
 - Sé breve: máximo 150 palabras, con viñetas.
 - No menciones nombres internos de herramientas ni de variables (como ranking_riesgo).

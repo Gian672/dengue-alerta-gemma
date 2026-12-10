@@ -22,7 +22,7 @@ CLAVES = {
 
 
 def comparar() -> dict:
-    sin, con = json.loads(SIN.read_text()), json.loads(METRICAS.read_text())
+    sin, con = json.loads(SIN.read_text(encoding="utf-8")), json.loads(METRICAS.read_text(encoding="utf-8"))
     filas = {}
     for k, (nombre, mejor) in CLAVES.items():
         if k in sin and k in con:
@@ -35,7 +35,7 @@ def comparar() -> dict:
         "mejor_si": "mayor"}
     out = {"comparacion": filas,
            "reduccion_error_pct": round(100 * (1 - con["mae_modelo_q50"] / sin["mae_modelo_q50"]), 1)}
-    SALIDA.write_text(json.dumps(out, indent=2, ensure_ascii=False))
+    SALIDA.write_text(json.dumps(out, indent=2, ensure_ascii=False), encoding="utf-8")
     return out
 
 
