@@ -47,8 +47,9 @@ Con un modelo entrenado **solo con datos hasta 2022**, el pronóstico del **5 de
 | | |
 |---|---|
 | Casos pronosticados (mediana) | 3,311 |
-| Escenario pesimista (p90) | 6,455 |
+| Escenario pesimista (p90, rango calibrado) | 8,714 (sin calibrar: 6,455) |
 | **Casos reales** | **4,831** (dentro del rango) |
+| Distritos del top 10 con el valor real dentro de su rango 80% | **10 de 10** |
 | **Distritos con brote real que fueron alertados** | **24 de 28** |
 
 ### Métricas del backtest (2003–2025, fuera de muestra)
@@ -61,7 +62,14 @@ Con un modelo entrenado **solo con datos hasta 2022**, el pronóstico del **5 de
 | Mejora frente a **SARIMAX** con clima (años con brote, nivel provincia) | **9%** |
 | AUC para detectar brotes | **0.95** |
 | Precisión de las alertas | **78%** (22 falsas alarmas de cada 100) |
-| Cobertura del intervalo del 80% | 89% |
+| Cobertura real del rango 80% en semanas con ≥10 casos | **74%** con calibración conformal (61% sin calibrar) |
+| Interval score frente al intervalo ingenuo de persistencia (menor = mejor) | **446 vs 596** (25% mejor) |
+
+### ¿El rango es "de 1 a un millón"? No: es más angosto que lo ingenuo
+
+![Intervalos vs. ingenuos](docs/intervalos_vs_ingenuos.png)
+
+El rango se evalúa con el **interval score** (Gneiting y Raftery, 2007): suma el ancho del rango y castiga cada caso que queda fuera, así que un rango gigante sale pésimo. En semanas con 10 o más casos (2008–2025), el rango original de Vigía Dengue mide **2.1 veces la mediana** y el calibrado **3.0 veces**, frente a **3.7 veces** del intervalo ingenuo de persistencia; los dos tienen mejor puntaje que el ingenuo (473 y 446 contra 596). Además se calibra con **conformal prediction** usando solo años anteriores, y se muestra un **rango central del 50%** (lo más probable). Detalle en `reports/calibracion.json` y en [docs/QUANT.md](docs/QUANT.md).
 
 ### Ablación: ¿cuánto aporta el clima?
 
@@ -96,6 +104,7 @@ python -m src.descargar_datos --inicio 2000-01-01 --fin 2025-12-31
 python -m src.pipeline --departamento PIURA
 python -m src.benchmark_sarima          # SARIMA y SARIMAX
 python -m src.montecarlo --calibrar     # tasas de severidad desde el CSV del CDC
+python -m src.calibracion               # (ya lo corre el pipeline) rangos calibrados 80% y 50%
 
 # Dashboard
 python -m streamlit run app/dashboard.py
@@ -115,6 +124,7 @@ python -m src.agente "Tengo 12 brigadas, ¿dónde las mando esta semana?"
 │   ├── features.py                  variables sin look-ahead (respeta el retraso de notificación)
 │   ├── modelo.py                    ensamble de cuantiles + P(brote) + backtest walk-forward con purga
 │   ├── benchmark_sarima.py          SARIMA y SARIMAX (benchmark econométrico)
+│   ├── calibracion.py               calibración conformal del rango (80% y 50%) + interval score
 │   ├── ablacion.py                  con y sin clima
 │   ├── montecarlo.py                camas y camas UCI (10,000 escenarios)
 │   ├── optimizacion.py              asignación óptima de brigadas
@@ -123,7 +133,7 @@ python -m src.agente "Tengo 12 brigadas, ¿dónde las mando esta semana?"
 │   ├── datos_sinteticos.py          datos de prueba (NO son reales)
 │   └── pipeline.py                  corre todo
 ├── app/dashboard.py                 Streamlit: mapa, brigadas, recursos, backtest, chat
-├── docs/  DATOS.md · QUANT.md · backtest.png
+├── docs/  MAPA.md (todo el proyecto paso a paso) · DATOS.md · QUANT.md · gráficos
 ├── reports/                         métricas, benchmark, ablación, tasas de severidad
 └── data/                            (no se sube: está en .gitignore)
 ```
@@ -144,7 +154,7 @@ python -m src.agente "Tengo 12 brigadas, ¿dónde las mando esta semana?"
 - **Veintiséis de Octubre** (creado en 2013) no figura en el mapa de 2007: se agregó con coordenadas aproximadas.
 - **Bellavista (Sullana)** no tiene geometría en el mapa: se usó el clima de Sullana, su distrito vecino.
 
-Detalle en [docs/DATOS.md](docs/DATOS.md).
+Detalle en [docs/DATOS.md](docs/DATOS.md). **Mapa completo del proyecto (fuentes, pasos, decisiones): [docs/MAPA.md](docs/MAPA.md).**
 
 ## Metodología quant
 
@@ -152,6 +162,7 @@ Detalle en [docs/DATOS.md](docs/DATOS.md).
 - **Ensamble** de dos modelos: uno aprende el *nivel* de casos y otro la *tasa de crecimiento*. Los árboles no pueden proyectar valores mayores a los vistos; el modelo de crecimiento sí, y ayuda en brotes récord.
 - **Estacionalidad** con términos de Fourier y rezago de 52 semanas; **El Niño** como variable exógena (ICEN, ONI, índices E y C) con rezagos con sentido biológico.
 - **Backtest walk-forward con purga**, retraso de notificación y **cuatro benchmarks** (persistencia, estacional, SARIMA, SARIMAX).
+- **Calibración conformal del rango** (CQR por niveles, solo con años previos) y evaluación con **interval score** frente a intervalos ingenuos.
 - **Umbral de alerta por costos** (regla de Bayes) y **asignación de brigadas** tipo portafolio.
 - **Monte Carlo** para traducir casos en camas, con la incertidumbre propagada.
 
@@ -165,6 +176,7 @@ Explicado en [docs/QUANT.md](docs/QUANT.md).
 - La notificación de casos llega con retraso.
 - La eficacia de las brigadas (15%), los días de estancia y el factor pico del Monte Carlo son **supuestos** a calibrar con expertos.
 - El archivo abierto llega hasta 2025: el pronóstico "actual" parte de la última semana de 2025.
+- A 4 semanas y por distrito, la incertidumbre real de un brote es grande: el rango calibrado del 80% mide unas 3 veces la mediana en semanas con brote. Angostarlo de verdad requiere pronosticar a 1–2 semanas o tener casos más recientes.
 
 ## Trabajo futuro
 
