@@ -1,0 +1,18 @@
+# Tema visual de Vigía Dengue (paleta "salud pública": verde azulado sobre fondo claro)
+[theme]
+base = "light"
+primaryColor = "#0F766E"
+backgroundColor = "#F6FAF9"
+secondaryBackgroundColor = "#E3EFEC"
+textColor = "#1B2B2E"
+font = "sans serif"
+
+[client]
+# Oculta el botón "Deploy" y el menú de desarrollador
+toolbarMode = "viewer"
+
+[browser]
+gatherUsageStats = false
+
+[server]
+headless = false
