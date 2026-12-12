@@ -129,7 +129,7 @@ git clone <url-del-repo> && cd dengue-alerta-gemma
 python -m pip install -r requirements.txt
 
 # Gemma local
-ollama pull gemma4:e4b
+ollama pull gemma4:e2b   # modelo por defecto (GEMMA_MODEL); e4b también sirve
 
 # Prueba rápida con datos sintéticos (no son reales)
 python -m src.pipeline --sintetico
@@ -137,11 +137,12 @@ python -m src.pipeline --sintetico
 # Datos reales (ver docs/DATOS.md para los archivos a descargar)
 python -m src.distritos_desde_shapefile --departamento PIURA
 python -m src.descargar_datos --inicio 2000-01-01 --fin 2025-12-31
-python -m src.pipeline --departamento PIURA
+python -m src.descargar_datos --clima-2026   # clima NASA 2026 para el pronóstico de hoy
+python -m src.pipeline --departamento PIURA  # incluye src.actualizar: casos + clima 2026
 python -m src.benchmark_sarima          # SARIMA y SARIMAX
 python -m src.montecarlo --calibrar     # tasas de severidad desde el CSV del CDC
 python -m src.calibracion               # (ya lo corre el pipeline) rangos calibrados 80% y 50%
-python -m src.actualizar                # (ya lo corre el pipeline) pronóstico de hoy con los casos 2026
+python -m src.actualizar                # (ya lo corre el pipeline) pronóstico de hoy con casos y clima 2026; ver data/raw/README.md para actualizar cada semana
 
 # Dashboard
 python -m streamlit run app/dashboard.py
@@ -217,7 +218,7 @@ Explicado en [docs/QUANT.md](docs/QUANT.md).
 - Una alerta solo sirve si alguien actúa: el impacto depende de que la DIRESA tenga recursos.
 - La notificación de casos llega con retraso.
 - La eficacia de las brigadas (15%), los días de estancia y el factor pico del Monte Carlo son **supuestos** a calibrar con expertos.
-- El archivo abierto llega hasta 2025. El pronóstico que usan Gemma, el boletín y el dashboard se actualiza con los casos 2026 de la sala situacional del CDC (`python -m src.actualizar`, ya incluido en el pipeline): el modelo se reentrena con 2026 y con el clima NASA 2026 (`data/raw/clima_nasa_power_2026.csv`, bajado con `descargar_datos.descargar_nasa_power`; si no existe, se entrena sin las variables de clima). En las semanas de 2026 ya conocidas el modelo reentrenado con clima fue algo mejor que sin clima, pero no le ganó a la persistencia en el conteo regional y subestimó la subida de fin de año.
+- El archivo abierto llega hasta 2025. El pronóstico que usan Gemma, el boletín y el dashboard se actualiza con los casos 2026 de la sala situacional del CDC (`python -m src.actualizar`, ya incluido en el pipeline): el modelo se reentrena con 2026 y con el clima NASA 2026 (`data/raw/clima_nasa_power_2026.csv`, bajado con `python -m src.descargar_datos --clima-2026`; si no existe, se entrena sin las variables de clima). En las semanas de 2026 ya conocidas el modelo reentrenado con clima fue algo mejor que sin clima, pero no le ganó a la persistencia en el conteo regional y subestimó la subida de fin de año.
 - A 4 semanas y por distrito, la incertidumbre real de un brote es grande: el rango calibrado del 80% mide unas 3 veces la mediana en semanas con brote. Angostarlo de verdad requiere pronosticar a 1–2 semanas o tener casos más recientes.
 
 ## Trabajo futuro

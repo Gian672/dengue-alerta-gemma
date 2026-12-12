@@ -7,7 +7,7 @@ se conoce y deja el pronóstico de hoy en data/processed/pronostico_actual.csv, 
 lo que usan Gemma, el boletín, el optimizador, el Monte Carlo y el dashboard.
 
 Clima 2026: si existe data/raw/clima_nasa_power_2026.csv (NASA POWER desde el
-28/12/2025, se baja con descargar_datos.descargar_nasa_power), el modelo usa las mismas
+28/12/2025, se baja con `python -m src.descargar_datos --clima-2026`), el modelo usa las mismas
 23 variables que el backtest. Si no existe, se entrena sin las 5 variables de clima.
 
 A diferencia de src/validacion_2026.py (modelo congelado en 2025, para medir qué tan

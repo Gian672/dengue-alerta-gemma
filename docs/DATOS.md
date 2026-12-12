@@ -44,7 +44,8 @@ ubigeo,distrito,provincia,departamento,lat,lon
 ## 3. Clima (`clima_nasa_power.csv`): automático
 
 ```bash
-python -m src.descargar_datos --inicio 2015-01-01 --fin 2026-11-30
+python -m src.descargar_datos --inicio 2000-01-01 --fin 2025-12-31   # histórico
+python -m src.descargar_datos --clima-2026                            # 2026 hasta hoy (pronóstico operativo)
 ```
 
 - Lee `distritos.csv` y descarga, para cada centroide, **lluvia diaria** (`PRECTOTCORR`), **temperatura media** (`T2M`) y **humedad relativa** (`RH2M`) de NASA POWER (gratis, sin registro).
