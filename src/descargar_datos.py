@@ -79,7 +79,7 @@ def descargar_nasa_power(inicio: str, fin: str) -> pd.DataFrame:
         })
         t["ubigeo"] = d["ubigeo"]
         tablas.append(t)
-        print(f"  ✓ {d['ubigeo']} {d.get('distrito', '')}")
+        print(f"  OK {d['ubigeo']} {d.get('distrito', '')}")
         time.sleep(1)  # ser amables con la API
     clima = pd.concat(tablas, ignore_index=True).replace(-999, pd.NA)
     clima.to_csv(DATA_RAW / "clima_nasa_power.csv", index=False)

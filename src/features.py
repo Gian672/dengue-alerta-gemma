@@ -7,7 +7,7 @@ así que el último dato de casos utilizable es el de t - RETRASO.
 import numpy as np
 import pandas as pd
 
-from .config import HORIZONTE, RETRASO_NOTIFICACION
+from .config import HORIZONTE, RETRASO_INDICES_NINO, RETRASO_NOTIFICACION
 
 FEATURES = [
     # dinámica de casos (memoria / contagio)
@@ -55,16 +55,25 @@ def construir(panel: pd.DataFrame, h: int = HORIZONTE,
     gc = df.groupby("ubigeo", group_keys=False)
     df["lluvia4"] = gc["precip_mm"].transform(lambda s: s.rolling(4, min_periods=1).sum())
     df["lluvia8"] = gc["precip_mm"].transform(lambda s: s.rolling(8, min_periods=1).sum())
-    clim = df.groupby(["ubigeo", "semana"])["lluvia4"].transform("mean")
-    df["lluvia_anomalia"] = df["lluvia4"] - clim  # vs. lo normal para esa semana
+    # "Lo normal" para esa semana = promedio de AÑOS ANTERIORES solamente
+    # (expanding + shift(1)): no usa años futuros, así no hay fuga de información.
+    clim = df.groupby(["ubigeo", "semana"])["lluvia4"].transform(
+        lambda s: s.shift(1).expanding().mean())
+    df["lluvia_anomalia"] = df["lluvia4"] - clim
     df["temp4"] = gc["temp_c"].transform(lambda s: s.rolling(4, min_periods=1).mean())
     df["hum4"] = gc["hum_rel"].transform(lambda s: s.rolling(4, min_periods=1).mean())
 
-    # --- El Niño (mensual, ~2 meses de rezago adicional)
-    df["icen_lag2m"] = gc["icen"].shift(8)
+    # --- El Niño (mensual). Los índices son medias móviles de 3 meses centradas
+    # (el ONI de marzo usa datos de abril) y se publican ~2 meses después, así que
+    # en la semana t solo usamos el valor de RETRASO_INDICES_NINO semanas atrás.
     for c in ("e_index", "c_index"):  # índices E y C (Takahashi et al., 2011), IGP
         if c not in df:
             df[c] = np.nan
+    for c in ("icen", "oni", "e_index", "c_index"):
+        if c in df:
+            df[c] = gc[c].shift(RETRASO_INDICES_NINO)
+    gc = df.groupby("ubigeo", group_keys=False)
+    df["icen_lag2m"] = gc["icen"].shift(8)
     df["e_index_lag2m"] = gc["e_index"].shift(8)
 
     # --- Calendario y tamaño

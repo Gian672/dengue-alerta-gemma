@@ -176,9 +176,12 @@ def grafico_backtest(pred: pd.DataFrame):
 
 def pronostico_actual(df: pd.DataFrame) -> pd.DataFrame:
     """Entrena con TODA la historia y pronostica desde la última semana disponible."""
-    train = df[df["y"].notna()]
-    modelos, clf, umbral = entrenar(train)
     ultima = df["fecha"].max()
+    # Mismo corte que el backtest: el objetivo de una fila solo se conoce
+    # HORIZONTE + RETRASO_NOTIFICACION semanas después.
+    corte = ultima - pd.Timedelta(weeks=HORIZONTE + RETRASO_NOTIFICACION)
+    train = df[df["y"].notna() & (df["fecha"] <= corte)]
+    modelos, clf, umbral = entrenar(train)
     actual = df[df["fecha"] == ultima]
     pron = predecir(modelos, clf, umbral, actual).drop(columns=["y", "brote_real"])
     pron["semanas_pronosticadas"] = HORIZONTE

@@ -8,7 +8,7 @@ import unicodedata
 
 import pandas as pd
 
-from .config import HORIZONTE, METRICAS, PANEL, PRED_BACKTEST, PRON_ACTUAL, UMBRAL_ALERTA
+from .config import HORIZONTE, RETRASO_NOTIFICACION, METRICAS, PANEL, PRED_BACKTEST, PRON_ACTUAL, UMBRAL_ALERTA
 from .optimizacion import asignar_brigadas
 
 
@@ -65,6 +65,8 @@ def detalle_distrito(distrito: str) -> dict:
     r = m.iloc[0]
     panel = pd.read_csv(PANEL, dtype={"ubigeo": str}, parse_dates=["fecha"])
     h = panel[(panel["ubigeo"] == r["ubigeo"]) & (panel["fecha"] <= r["fecha"])].sort_values("fecha")
+    # Casos: solo los ya notificados (hasta t - RETRASO), los mismos que vio el modelo
+    hc = h[h["fecha"] <= r["fecha"] - pd.Timedelta(weeks=RETRASO_NOTIFICACION)]
     ult8 = h.tail(8)
     mismas_semanas = h[h["semana"].isin(ult8["semana"]) & (h["fecha"] < ult8["fecha"].min())]
     lluvia_reciente = ult8["precip_mm"].sum()
@@ -77,8 +79,8 @@ def detalle_distrito(distrito: str) -> dict:
         "rango_80pct": [round(float(r["q10"])), round(float(r["q90"]))],
         "rango_50pct": [round(float(r.get("q25", r["q10"]))), round(float(r.get("q75", r["q90"])))],
         "umbral_brote_casos": round(float(r["umbral_brote"])),
-        "casos_ultimas_4_semanas": int(h.tail(4)["casos"].sum()),
-        "casos_4_semanas_previas": int(h.tail(8).head(4)["casos"].sum()),
+        "casos_ultimas_4_semanas_notificadas": int(hc.tail(4)["casos"].sum()),
+        "casos_4_semanas_previas": int(hc.tail(8).head(4)["casos"].sum()),
         "lluvia_ultimas_8_semanas_mm": round(float(lluvia_reciente), 1),
         "lluvia_normal_mismas_semanas_mm": (round(float(lluvia_normal), 1)
                                             if pd.notna(lluvia_normal) else None),

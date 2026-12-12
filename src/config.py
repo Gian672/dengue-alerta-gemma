@@ -28,6 +28,9 @@ HORIZONTE = 4
 # los casos hasta t - RETRASO_NOTIFICACION. El modelo respeta esto para no
 # "hacer trampa" con información que en la vida real no tendríamos.
 RETRASO_NOTIFICACION = 1
+# Índices de El Niño (ONI, ICEN, E, C): media móvil de 3 meses centrada que se
+# publica ~2 meses después del mes de referencia -> ~9 semanas de rezago.
+RETRASO_INDICES_NINO = 9
 
 # Ensamble de dos modelos de cuantiles (se promedian sus pronósticos):
 #  - "nivel": aprende directamente los casos. Muy preciso en semanas normales, pero los
@@ -64,7 +67,7 @@ EFICACIA_BRIGADA = 0.15
 
 # --- Gemma / Ollama ------------------------------------------------------------
 # Usa el tag de Gemma que tengan descargado (ver `ollama list`).
-GEMMA_MODEL = os.getenv("GEMMA_MODEL", "gemma4:e4b")
+GEMMA_MODEL = os.getenv("GEMMA_MODEL", "gemma4:e2b")
 OLLAMA_HOST = os.getenv("OLLAMA_HOST", "http://localhost:11434")
 
 # Modo "thinking" de Gemma 4: más lento. Apagado por defecto para la demo.

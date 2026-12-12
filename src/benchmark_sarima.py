@@ -111,7 +111,7 @@ def correr(anios=None) -> dict:
                     r = None
                 if r is not None:
                     resultados.append(r.assign(modelo=nombre))
-            print(f"  {nombre} {anio} ✓", flush=True)
+            print(f"  {nombre} {anio} OK", flush=True)
     sar = pd.concat(resultados, ignore_index=True)
     sar = sar.pivot_table(index=["provincia", "fecha", "anio"], columns="modelo",
                           values="pred").reset_index()
@@ -136,6 +136,8 @@ def correr(anios=None) -> dict:
         if nombre in comp:
             rep["mae"][nombre] = mae(nombre)
             rep[f"mejora_vs_{nombre}"] = 1 - rep["mae"]["modelo_ml"] / rep["mae"][nombre]
+            # misma comparación usando la suma de medianas (estimador más simple)
+            rep[f"mejora_vs_{nombre}_con_mediana"] = 1 - rep["mae"]["modelo_ml_suma_medianas"] / rep["mae"][nombre]
     rep["especificacion"] = {
         "sarima": "ARIMA(1,0,1) + Fourier K=2 (estacionalidad anual) sobre log(1+casos)",
         "sarimax": "SARIMA + lluvia 4 semanas e ICEN, ambos rezagados (conocidos al pronosticar)",

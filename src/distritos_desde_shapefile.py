@@ -72,7 +72,7 @@ def main():
             print("⚠ Sin columna de departamento; filtra a mano por ubigeo si hace falta")
     out = out.drop_duplicates("ubigeo").sort_values("ubigeo")
     out.to_csv(DATA_RAW / "distritos.csv", index=False)
-    print(f"✓ {len(out)} distritos -> data/raw/distritos.csv")
+    print(f"OK {len(out)} distritos -> data/raw/distritos.csv")
     print(out.head().to_string(index=False))
 
 
