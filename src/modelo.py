@@ -40,8 +40,8 @@ def _base(df):
     return df["bench_persistencia"].fillna(0).clip(lower=0).to_numpy()
 
 
-def entrenar(train: pd.DataFrame):
-    X = train[FEATURES]
+def entrenar(train: pd.DataFrame, variables=None):
+    X = train[FEATURES if variables is None else variables]
     objetivos = {"nivel": train["y"],
                  "crecimiento": np.log1p(train["y"]) - np.log1p(_base(train))}
     modelos = {(tipo, q): _reg(q).fit(X, objetivos[tipo]) for tipo in ENSAMBLE for q in QUANTILES}
@@ -52,29 +52,31 @@ def entrenar(train: pd.DataFrame):
     return modelos, clf, umbral
 
 
-def predecir(modelos, clf, umbral, df: pd.DataFrame) -> pd.DataFrame:
+def predecir(modelos, clf, umbral, df: pd.DataFrame, *, componentes=False) -> pd.DataFrame:
     out = df[["ubigeo", "distrito", "provincia", "lat", "lon", "anio", "semana",
               "fecha", "y", "bench_persistencia", "bench_estacional"]].copy()
+    X = df[list(clf.feature_names_in_)]
     preds = []
     for tipo in ENSAMBLE:
-        qs = np.column_stack([modelos[(tipo, q)].predict(df[FEATURES]) for q in QUANTILES])
+        qs = np.column_stack([modelos[(tipo, q)].predict(X) for q in QUANTILES])
         if tipo == "crecimiento":  # los cuantiles se conservan bajo transformaciones monótonas
             qs = np.expm1(qs + np.log1p(_base(df))[:, None])
         preds.append(np.sort(np.clip(qs, 0, None), axis=1))
+        if componentes:
+            out[f"q50_{tipo}"] = preds[-1][:, QUANTILES.index(0.5)]
     qs = np.mean(preds, axis=0)  # cuantiles ordenados y no negativos
     for i, q in enumerate(QUANTILES):
         out[f"q{int(q * 100)}"] = qs[:, i]
-    out["prob_brote"] = clf.predict_proba(df[FEATURES])[:, 1]
+    out["prob_brote"] = clf.predict_proba(X)[:, 1]
     out["umbral_brote"] = df["ubigeo"].map(umbral).fillna(MIN_CASOS_BROTE).to_numpy()
     out["brote_real"] = (out["y"] > out["umbral_brote"]).astype(float)
     out.loc[out["y"].isna(), "brote_real"] = np.nan
     return out
 
 
-def backtest(df: pd.DataFrame) -> pd.DataFrame:
+def particiones(df: pd.DataFrame):
     """Walk-forward: reentrena cada año con todo lo conocido hasta ese momento."""
     anios = sorted(df["anio"].unique())
-    preds = []
     for Y in anios[ANIOS_MIN_ENTRENAMIENTO:]:
         inicio = df.loc[df["anio"] == Y, "fecha"].min()
         # Purga: la etiqueta de la semana t usa casos hasta t+H; quitamos las
@@ -84,11 +86,18 @@ def backtest(df: pd.DataFrame) -> pd.DataFrame:
         test = df[(df["anio"] == Y) & df["y"].notna()]
         if test.empty or train.empty:
             continue
-        modelos, clf, umbral = entrenar(train)
-        preds.append(predecir(modelos, clf, umbral, test))
+        yield Y, train, test
+
+
+def backtest(df: pd.DataFrame, *, variables=None, guardar=True, componentes=False) -> pd.DataFrame:
+    preds = []
+    for Y, train, test in particiones(df):
+        modelos, clf, umbral = entrenar(train, variables)
+        preds.append(predecir(modelos, clf, umbral, test, componentes=componentes))
         print(f"  backtest {Y}: entrenado con {len(train):,} filas, probado en {len(test):,}")
     pred = pd.concat(preds, ignore_index=True)
-    pred.to_csv(PRED_BACKTEST, index=False)
+    if guardar:
+        pred.to_csv(PRED_BACKTEST, index=False)
     return pred
 
 
@@ -97,31 +106,52 @@ def _pinball(y, q_pred, q):
     return np.mean(np.maximum(q * d, (q - 1) * d))
 
 
-def _anticipacion(pred: pd.DataFrame, anio: int) -> dict:
-    """¿Con cuántas semanas de anticipación se alertó cada brote real?"""
+def _anticipacion(pred: pd.DataFrame, anio: int, casos=None) -> dict:
+    """Anticipación del primer brote por distrito, con emisiones del año evaluado.
+
+    S es la primera fila con brote_real=1: la suma observada de S+1 a S+H
+    supera el umbral distrital. El inicio B es la primera semana con casos
+    dentro de esa ventana. Con solo etiquetas agregadas se aproxima B por
+    S+1 (inicio de la ventana). Los informes usan los conteos semanales.
+    t+1 <= B <= t+H equivale a B-H <= t <= B-1, ambos inclusive
+    (S-H+1 a S si B=S+1). Se toma el primer aviso válido y se mide B-t,
+    entre 1 y H semanas. La mediana excluye distritos sin aviso válido.
+    """
     p = pred[pred["anio"] == anio].sort_values("fecha")
+    semana = pd.Timedelta(weeks=1)
+    horizonte = HORIZONTE * semana
+    if casos is None and "casos" in pred:
+        casos = pred
+    if casos is not None:
+        positivos = casos.loc[casos["casos"] > 0, ["ubigeo", "fecha"]]
     adelantos, perdidos = [], 0
-    for _, d in p.groupby("ubigeo"):
+    for ubigeo, d in p.groupby("ubigeo"):
         reales = d.loc[d["brote_real"] == 1, "fecha"]
         if reales.empty:
             continue
-        inicio_real = reales.min()
-        ventana = (d["fecha"] <= inicio_real) & (d["fecha"] >= inicio_real - pd.Timedelta(weeks=8))
+        s = reales.min()
+        inicio = s + semana
+        if casos is not None:
+            fechas = positivos.loc[positivos["ubigeo"] == ubigeo, "fecha"]
+            inicio = fechas[fechas.between(inicio, s + horizonte)].min()
+            if pd.isna(inicio):
+                raise ValueError(f"Sin casos observados para el brote de {ubigeo} en {s}")
+        ventana = d["fecha"].between(inicio - horizonte, inicio - semana)
         alertas = d.loc[(d["prob_brote"] >= UMBRAL_ALERTA) & ventana, "fecha"]
-        # el brote "real" de la fila t ocurre en t+1..t+H; la alerta en t ya es anticipada
         if alertas.empty:
             perdidos += 1
         else:
-            adelantos.append((inicio_real - alertas.min()).days / 7 + 1)
+            adelantos.append((inicio - alertas.min()) / semana)
     return {
         "anio": int(anio),
+        "maximo_posible": HORIZONTE,
         "distritos_con_brote": len(adelantos) + perdidos,
         "alertados_a_tiempo": len(adelantos),
         "semanas_anticipacion_mediana": float(np.median(adelantos)) if adelantos else None,
     }
 
 
-def metricas(pred: pd.DataFrame) -> dict:
+def metricas(pred: pd.DataFrame, salida=METRICAS, *, casos=None) -> dict:
     p = pred.dropna(subset=["y"])
     y = p["y"].to_numpy()
     mae = lambda col: float(np.nanmean(np.abs(y - p[col].to_numpy())))  # noqa: E731
@@ -147,12 +177,12 @@ def metricas(pred: pd.DataFrame) -> dict:
     # Año con más casos del periodo de prueba = el "examen" más duro
     peor = int(p.groupby("anio")["y"].sum().idxmax())
     m["anio_mayor_brote"] = peor
-    m["anticipacion"] = _anticipacion(pred, peor)
+    m["anticipacion"] = _anticipacion(pred, peor, casos)
     m["por_anio"] = {
         int(a): {"mae_modelo": float(np.mean(np.abs(g["y"] - g["q50"]))),
                  "mae_persistencia": float(np.nanmean(np.abs(g["y"] - g["bench_persistencia"])))}
         for a, g in p.groupby("anio")}
-    METRICAS.write_text(json.dumps(m, indent=2, ensure_ascii=False), encoding="utf-8")
+    salida.write_text(json.dumps(m, indent=2, ensure_ascii=False), encoding="utf-8")
     return m
 
 

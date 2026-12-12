@@ -25,6 +25,8 @@ El modelo necesita **una fila por distrito y por semana epidemiológica**. Para 
 - **Si el código no encuentra una columna**, el error muestra la lista de columnas del archivo. Agrega el nombre correcto a `CANDIDATAS` en `src/procesar.py`.
 - **Verificación:** compara el total por año con las salas situacionales del CDC (dge.gob.pe). Si no coinciden, revisa si el archivo incluye casos descartados y fíltralos.
 
+Para medir la anticipación se cruzan las predicciones con los casos semanales por distrito y fecha del panel histórico o de la matriz del CDC de 2026. La suma de cuatro semanas puede empezar con ceros. El primer conteo positivo de la primera ventana que supera el umbral marca el inicio del brote.
+
 ## 2. Lista de distritos (`distritos.csv`)
 
 Define qué distritos entran al modelo (recomendado: **una región**, por ejemplo Piura, Tumbes, Lambayeque o Loreto).
@@ -58,7 +60,7 @@ Lo descarga el mismo script de NOAA (`oni.ascii.txt`). Mide El Niño en el **Pac
 
 ## 5. ICEN (`icen.csv`): manual
 
-El **Índice Costero El Niño**, el oficial del Perú (región Niño 1+2, frente a la costa). Es el que mejor explica los brotes del norte (2017, 2023). Lo publica el IGP para la comisión ENFEN.
+El **Índice Costero El Niño** describe la región Niño 1+2, frente a la costa. El archivo `icen.txt` del repositorio se identifica como una serie en tiempo real distinta de la oficial. En el backtest se usa con nueve semanas de rezago, igual que ONI y los índices E y C. La importancia por permutación se informa para el grupo completo en `reports/importancia_variables.json`.
 
 Formato esperado:
 ```csv
@@ -85,7 +87,7 @@ python -m src.pipeline --departamento PIURA # panel + backtest + pronóstico
 ```
 
 Salida: `data/processed/panel.csv`, con columnas:
-`ubigeo, distrito, provincia, departamento, lat, lon, anio, semana, fecha, casos, precip_mm, temp_c, hum_rel, oni, icen, poblacion`
+`ubigeo, distrito, provincia, departamento, lat, lon, anio, semana, fecha, casos, precip_mm, temp_c, hum_rel, oni, icen, e_index, c_index, poblacion`
 
 ## Checklist de calidad (hacerlo antes de modelar)
 

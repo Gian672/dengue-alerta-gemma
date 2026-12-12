@@ -1,0 +1,27 @@
+{
+  "fecha": "2023-03-05",
+  "sumas": {
+    "q10": 696,
+    "q50": 2587,
+    "q90": 7247,
+    "q90_modelo": 5353,
+    "y": 4831
+  },
+  "chulucanas": {
+    "q10": 125,
+    "q50": 393,
+    "q90": 938
+  },
+  "fuera_top10": [
+    {
+      "distrito": "MORROPON",
+      "y": 149.0,
+      "q10": 7.71,
+      "q90": 144.57
+    }
+  ],
+  "brotes": 28,
+  "alertados": 18,
+  "top10_dentro": 9,
+  "top10_dentro_original": 5
+}

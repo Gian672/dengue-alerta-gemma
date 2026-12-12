@@ -119,9 +119,8 @@ if "y" in pron.columns:
     r1, r2, r3, r4 = st.columns(4)
     r1.metric("Casos pronosticados (mediana)", f"{pron['q50'].sum():,.0f}",
               help="Suma de las medianas distritales, próximas 4 semanas")
-    r2.metric("Escenario pesimista (p90)", f"{pron['q90'].sum():,.0f}",
-              help="Suma de los p90 distritales (calibrados): supone que todos los distritos "
-                   "salen mal a la vez, por eso es un techo prudente")
+    r2.metric("Suma de p90 distritales", f"{pron['q90'].sum():,.0f}",
+              help="Cada distrito aporta su p90 calibrado. La suma puede diferir del p90 regional.")
     r3.metric("Casos reales (4 semanas)", f"{real:,.0f}")
     r4.metric("Brotes reales que fueron alertados",
               f"{int((alertados & con_brote).sum())} de {int(con_brote.sum())}",
@@ -167,9 +166,10 @@ _f26 = Path(METRICAS).parent / "validacion_2026.json"
 ant_tarjeta = (json.loads(_f26.read_text(encoding="utf-8")).get("anticipacion") if _f26.exists() else None) or ant
 c4.metric(f"Anticipación en {ant_tarjeta['anio']}",
           f"{ant_tarjeta['semanas_anticipacion_mediana'] or '–'} sem.",
-          help=f"Mediana de semanas entre la primera alerta y el inicio del brote, en los "
-               f"{ant_tarjeta['alertados_a_tiempo']} de {ant_tarjeta['distritos_con_brote']} distritos "
-               "con brote que fueron alertados antes del inicio")
+          help=f"Mediana entre los {ant_tarjeta['alertados_a_tiempo']} de "
+               f"{ant_tarjeta['distritos_con_brote']} distritos con brote alertados a tiempo. "
+               "Se cuenta la primera alerta cuyas 4 semanas pronosticadas incluyen "
+               "la primera semana con casos del primer brote.")
 
 if eleccion == "Actual" and int((pron["prob_brote"] >= UMBRAL_ALERTA).sum()) == 0:
     st.info(f"El pronóstico parte de la semana del {FECHA_ACTUAL} y hoy no hay "
@@ -266,7 +266,7 @@ with tab1:
                      format="percent", min_value=0, max_value=1)})
     if TIENE_50:
         st.caption("Casos de las próximas 4 semanas. Lo más probable: entre p25 y p75 (rango 50%). "
-                   "Con 80% de confianza: entre p10 y p90. Rangos calibrados con el error histórico.")
+                   "El rango p10–p90 tiene una cobertura objetivo del 80%. La cobertura observada se muestra en el backtest.")
 
 with tab2:
     n = st.slider("Brigadas disponibles esta semana", 1, 60, 15)
@@ -324,7 +324,7 @@ with tab3:
         bs = json.loads((REPORTS / "benchmark_sarima.json").read_text(encoding="utf-8"))
         st.subheader("Benchmark econométrico (nivel provincia)")
         st.dataframe(pd.DataFrame({"MAE (casos, 4 semanas)": bs["mae"]}).round(1))
-        st.caption(" · ".join(f"Mejora vs {k.replace('mejora_vs_', '').upper()}: {v:.0%}"
+        st.caption(" · ".join(f"Mejora vs {k.replace('mejora_vs_', '').upper()}: {v:.1%}"
                               for k, v in bs.items() if k.startswith("mejora_vs_")))
     if (REPORTS / "ablacion.json").exists():
         ab = json.loads((REPORTS / "ablacion.json").read_text(encoding="utf-8"))
@@ -333,19 +333,20 @@ with tab3:
     if (REPORTS / "importancia_variables.json").exists():
         iv = json.loads((REPORTS / "importancia_variables.json").read_text(encoding="utf-8"))
         st.subheader(f"¿Qué explica las alertas? (importancia de variables, {iv['anio_evaluado']})")
-        st.bar_chart(pd.Series(iv["por_grupo_pct"], name="% del poder predictivo"), horizontal=True)
-        st.caption("Importancia por permutación: cuánto empeora la detección de brotes al desordenar "
-                   "cada grupo de variables. Mide capacidad predictiva, no causalidad; las variables "
-                   "correlacionadas (temperatura y El Niño) se reparten el crédito.")
+        st.bar_chart(pd.Series(iv["por_grupo_pct"], name="% de la caída total del AUC"), horizontal=True)
+        st.caption("Se desordena cada variable cinco veces y se mide la caída media del AUC. "
+                   "El gráfico agrupa las caídas positivas y muestra su porcentaje del total. "
+                   "La correlación entre variables puede afectar estos pesos.")
     if cal:
         st.subheader("¿Qué tan angostos y confiables son los rangos?")
         tc = pd.DataFrame(cal["evaluacion"]["semanas_con_10+_casos"]).T
         tc = tc[["cobertura", "ancho_mediano", "ancho_relativo_mediano", "interval_score"]]
-        tc.columns = ["Cobertura real", "Ancho mediano (casos)", "Ancho (× la mediana)",
+        tc.columns = ["Cobertura real", "Ancho mediano (casos)", "Ancho relativo mediano",
                       "Interval score (menor = mejor)"]
         tc["Cobertura real"] = (100 * tc["Cobertura real"]).round(0).astype(int).astype(str) + "%"
         st.dataframe(tc, width="stretch")
-        st.caption("Semanas con 10 o más casos, 2008-2025, fuera de muestra. El interval score suma el "
+        st.caption("Semanas con 10 o más casos, 2008-2025, fuera de muestra. "
+                   "El ancho relativo es el ancho dividido por (p50 + 1). El interval score suma el "
                    "ancho del rango y castiga cada caso que quedó fuera: un rango 'de 1 a un millón' "
                    "sale pésimo. El rango 50% se mide con su propio nivel (meta 50%).")
         from src.config import DOCS
@@ -427,7 +428,7 @@ with tab7:
                 f"**Pruebas estadísticas.** En 2026 el conteo de casos del modelo ML fue peor que la "
                 f"persistencia (Diebold-Mariano p = {v26['diebold_mariano_ml_vs_persistencia']['p_valor']:.2f}): "
                 "el brote de fin de año fue atípico y la validación excluyó el clima de 2026. La **combinación Bates-Granger** "
-                f"(pondera modelo y persistencia por su error reciente) queda a la par "
+                f"(pondera modelo y persistencia por su error reciente) no muestra una diferencia significativa frente a la persistencia "
                 f"(p = {v26['diebold_mariano_combinacion_vs_persistencia']['p_valor']:.2f}). "
                 f"La probabilidad de brote sí funciona: Brier skill score {v26['brier_skill_score']:.2f}.")
     else:

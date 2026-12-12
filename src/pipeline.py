@@ -35,7 +35,7 @@ def main():
 
     print("3) Backtest walk-forward")
     pred = modelo.backtest(df)
-    m = modelo.metricas(pred)
+    m = modelo.metricas(pred, casos=df)
     modelo.grafico_backtest(pred)
 
     print("4) Pronóstico actual")

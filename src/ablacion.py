@@ -3,8 +3,10 @@
 Compara el backtest SIN clima (reports/metricas_sin_clima.json) contra el
 backtest CON clima (reports/metricas.json).
 
-    python -m src.ablacion
+    python -m src.ablacion --regenerar  # entrena sin clima y compara
+    python -m src.ablacion              # compara los informes existentes
 """
+import argparse
 import json
 
 from .config import METRICAS, REPORTS
@@ -39,5 +41,23 @@ def comparar() -> dict:
     return out
 
 
+def regenerar():
+    """Repite la evaluación sin meteorología local ni índices de El Niño."""
+    import pandas as pd
+    from . import features, modelo
+    from .config import PANEL
+
+    clima = {"lluvia4", "lluvia8", "lluvia_anomalia", "temp4", "hum4",
+             "icen", "icen_lag2m", "oni", "e_index", "e_index_lag2m", "c_index"}
+    variables = [v for v in features.FEATURES if v not in clima]
+    df = features.construir(pd.read_csv(PANEL, dtype={"ubigeo": str}))
+    pred = modelo.backtest(df, variables=variables, guardar=False)
+    modelo.metricas(pred, salida=SIN, casos=df)
+
+
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--regenerar", action="store_true", help="reentrenar sin clima")
+    if parser.parse_args().regenerar:
+        regenerar()
     print(json.dumps(comparar(), indent=2, ensure_ascii=False))

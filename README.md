@@ -57,26 +57,28 @@ Tomamos los casos de 2026 por distrito y semana que publica el CDC-MINSA (sala s
 |---|---|
 | Distritos con brote que recibieron alerta | **34 de 44** |
 | Distritos alertados sin brote | **0** |
-| Precisión / recall de las alertas | 73% / 79% |
+| Precisión / recall de las alertas | 74% / 77% |
 | AUC de la probabilidad de brote | 0.93 |
-| Anticipación (19 distritos alertados antes del inicio) | mediana **7 semanas** |
-| Conteo de casos vs. persistencia | **peor (−25%)**: el brote de fin de año fue atípico y la validación excluyó el clima de 2026 |
+| Alerta a tiempo en **15 de 44** distritos con brote | mediana **4 semanas** |
+| Conteo de casos vs. persistencia | **peor (−26%)**: el brote de fin de año fue atípico y la validación excluyó el clima de 2026 |
 
-**Proyección del modelo congelado en 2025, sin clima de 2026 (SE 49-2026)** — ≈ 5,700 casos en las próximas 4 semanas (rango 80%: 2,400–11,600), 43 distritos en alerta.
+Una alerta cuenta a tiempo si las 4 semanas que pronostica incluyen el inicio del primer brote del distrito. La mediana se calcula solo entre los 15 distritos con aviso a tiempo. En el backtest de 2023 fueron **4 de 49**, con una mediana de **3 semanas**.
+
+**Proyección del modelo congelado en 2025, sin clima de 2026 (SE 49-2026)** — 5,875 casos en las próximas 4 semanas (rango 80%: 2,574–11,590), 43 distritos en alerta.
 
 El **pronóstico operativo vigente** se actualiza con los casos de 2026 y se publica en [reports/pronostico_operativo.json](reports/pronostico_operativo.json).
 
 ## 📐 Métodos estadísticos adicionales (`python -m src.estadistica`)
 
 - **Prueba de Diebold-Mariano** (varianza HAC): en 2003–2025 la mejora frente a la persistencia es significativa (p < 0.001); en 2026 la persistencia gana (p = 0.01).
-- **Bootstrap por bloques**: IC 95% de la mejora 2003–2025 = 19% a 47%.
-- **Combinación de Bates-Granger** (pondera modelo y persistencia por su error reciente): mejora 24% en 2003–2025 y empata con la persistencia en 2026; es la opción más robusta ante años atípicos.
+- **Bootstrap por bloques**: IC 95% de la mejora 2003–2025 = 19.5% a 46.8%.
+- **Combinación de Bates-Granger** (pondera modelo y persistencia por su error reciente): mejora 24% en 2003–2025 y en 2026 la diferencia frente a la persistencia no es significativa (p = 0.19).
 - **GLM binomial negativa** como benchmark clásico de conteos: el modelo ML lo supera en 74% (2003–2025).
-- **Brier skill score** de la probabilidad de brote: 0.42 (2003–2025) y 0.47 (2026). El diagrama de confiabilidad muestra que el modelo **subestima** la probabilidad, por eso el umbral de 20% ya actúa como alerta temprana.
+- **Brier skill score** de la probabilidad de brote: 0.43 (2003–2025) y 0.46 (2026). El diagrama de confiabilidad muestra que el modelo **subestima** la probabilidad, por eso el umbral de 20% ya actúa como alerta temprana.
 
 Costos y financiamiento: ver [docs/FINANCIAMIENTO.md](docs/FINANCIAMIENTO.md).
 
-> **Auditoría (12/12/2026).** Corregimos tres fugas de información futura: la "lluvia normal" ahora usa solo años anteriores, los índices de El Niño (ONI, ICEN, E, C) se usan con ~9 semanas de rezago de publicación, y el pronóstico actual respeta el retraso de notificación igual que el backtest. Las cifras de esta página ya son las del modelo corregido; los resultados previos están en `data/processed/_respaldo_antes_correcciones/`.
+> **Auditoría (12/12/2026).** Corregimos tres fugas de información futura: la "lluvia normal" ahora usa solo años anteriores, los índices de El Niño (ONI, ICEN, E, C) se usan con ~9 semanas de rezago de publicación, y el pronóstico actual respeta el retraso de notificación igual que el backtest. Las cifras de esta página ya son las del modelo corregido; los reportes están en `reports/`.
 
 ### La prueba de fuego: el brote récord de 2023
 
@@ -84,13 +86,13 @@ Con un modelo entrenado **solo con datos hasta 2022**, el pronóstico del **5 de
 
 | | |
 |---|---|
-| Casos pronosticados (mediana) | ≈ 2,600 |
-| Escenario pesimista (p90, rango calibrado) | ≈ 7,200 (sin calibrar: ≈ 5,100–5,400) |
+| Suma de medianas distritales | 2,587 |
+| Suma de p90 distritales calibrados | 7,247 (sin calibrar: 5,353) |
 | **Casos reales** | **4,831** (dentro del rango calibrado) |
-| Distritos del top 10 con el valor real dentro de su rango 80% | **10 de 10** (7 de 10 sin calibrar) |
-| **Distritos con brote real que fueron alertados** | **18–19 de 28** |
+| Distritos del top 10 con el valor real dentro de su rango 80% | **9 de 10** (5 de 10 sin calibrar) |
+| **Distritos con brote real que fueron alertados** | **18 de 28** |
 
-Las cifras varían un poco entre corridas (p. ej. mediana 2,587 o 2,663) según la fecha de descarga del clima NASA. Antes de la auditoría el replay daba 3,311 casos y 24 de 28 alertados, pero el modelo usaba el ICEN de marzo de 2023 (1.44), que se publica unos dos meses después; con el rezago de publicación ve el de enero (−0.28) y pronostica menos. El modelo corregido se queda corto al inicio de un Niño costero rápido, aunque el valor real cae dentro de su rango calibrado.
+En Morropón hubo 149 casos y el p90 calibrado fue 144.57. El modelo subestimó el inicio del brote, aunque el total regional quedó dentro del rango calibrado. Ver `reports/replay_2023.json`.
 
 ### Métricas del backtest (2003–2025, fuera de muestra)
 
@@ -98,29 +100,30 @@ Las cifras varían un poco entre corridas (p. ej. mediana 2,587 o 2,663) según 
 |---|---|
 | Mejora del error frente a la persistencia ("seguirá como las últimas semanas") | **33%** |
 | Mejora frente al estacional ingenuo ("será como el año pasado") | **63%** |
-| Mejora frente a **SARIMA** (años con brote, nivel provincia) | **8%** |
-| Mejora frente a **SARIMAX** con clima (años con brote, nivel provincia) | **9%** |
+| Mejora frente a **SARIMA** (años con brote, nivel provincia) | **7.6%** |
+| Mejora frente a **SARIMAX** con clima (años con brote, nivel provincia) | **8.0%** |
 | AUC para detectar brotes | **0.95** |
-| Precisión de las alertas | **78%** (22 falsas alarmas de cada 100) |
-| Cobertura real del rango 80% en semanas con ≥10 casos | **74%** con calibración conformal (61% sin calibrar) |
-| Interval score frente al intervalo ingenuo de persistencia (menor = mejor) | **446 vs 596** (25% mejor) |
+| Precisión de las alertas | **77.5%** (22.5 falsas alarmas de cada 100) |
+| Cobertura real del rango 80% en semanas con ≥10 casos | **75%** con calibración conformal (61% sin calibrar) |
+| Interval score frente al intervalo ingenuo de persistencia (menor = mejor) | **419.8 vs 596.3** (29.6% menor) |
 
 ### ¿El rango es "de 1 a un millón"? No: es más angosto que lo ingenuo
 
 ![Intervalos vs. ingenuos](docs/intervalos_vs_ingenuos.png)
 
-El rango se evalúa con el **interval score** (Gneiting y Raftery, 2007): suma el ancho del rango y castiga cada caso que queda fuera, así que un rango gigante sale pésimo. En semanas con 10 o más casos (2008–2025), el rango original de Vigía Dengue mide **2.1 veces la mediana** y el calibrado **3.0 veces**, frente a **3.7 veces** del intervalo ingenuo de persistencia; los dos tienen mejor puntaje que el ingenuo (473 y 446 contra 596). Además se calibra con **conformal prediction** usando solo años anteriores, y se muestra un **rango central del 50%** (lo más probable). Detalle en `reports/calibracion.json` y en [docs/QUANT.md](docs/QUANT.md).
+El rango se evalúa con el **interval score** (Gneiting y Raftery, 2007): suma el ancho del rango y castiga cada caso que queda fuera, así que un rango gigante sale pésimo. En semanas con 10 o más casos (2008–2025), la mediana del ancho dividido por (p50 + 1) es **2.06** para el rango original, **3.13** para el calibrado y **3.74** para el de persistencia. Los dos primeros tienen mejor puntaje que el de persistencia (461.2 y 419.8 contra 596.3). Además se calibra con **conformal prediction** usando solo años anteriores, y se muestra un **rango central del 50%** (lo más probable). Detalle en `reports/calibracion.json` y en [docs/QUANT.md](docs/QUANT.md).
 
 ### Ablación: ¿cuánto aporta el clima?
 
 | | Sin clima | Con clima + El Niño |
 |---|---|---|
-| Error medio por distrito | 7.40 | **6.91** (−6.6%) |
-| Mejora frente a la persistencia | 28% | **33%** |
-| Precisión de las alertas | 70% | **78%** |
-| Brotes detectados (recall) | **68%** | 56% |
+| Error medio por distrito | 7.26 | **6.86** (−5.6%) |
+| Mejora frente a la persistencia | 29% | **33%** |
+| Precisión de las alertas | 69.4% | **77.5%** |
+| Brotes detectados (recall) | **67.4%** | 57.1% |
+| AUC de detección | **0.952** | 0.948 |
 
-El SARIMAX con clima **no** mejoró frente al SARIMA sin clima, pero el modelo de machine learning sí: el efecto del clima es **no lineal** (lluvia + calor + El Niño se potencian), y un modelo lineal no lo captura.
+Con el umbral del 20%, el clima y los índices de El Niño reducen el error medio y aumentan la precisión. A cambio, se detecta una proporción menor de brotes y el AUC baja ligeramente. Ver `reports/ablacion.json`.
 
 **Modo replay:** en el dashboard se elige una semana pasada y se compara lo que el sistema habría dicho con lo que realmente ocurrió.
 
@@ -143,7 +146,11 @@ python -m src.distritos_desde_shapefile --departamento PIURA
 python -m src.descargar_datos --inicio 2000-01-01 --fin 2025-12-31
 python -m src.descargar_datos --clima-2026   # clima NASA 2026 para el pronóstico de hoy
 python -m src.pipeline --departamento PIURA  # incluye src.actualizar: casos + clima 2026
-python -m src.benchmark_sarima          # SARIMA y SARIMAX
+python -m src.validacion_2026
+python -m src.estadistica
+python -m src.ablacion --regenerar
+python -m src.diagnosticos --ensamble
+python -m src.benchmark_sarima --anios 2010,2015,2016,2017,2021,2022,2023,2024          # SARIMA y SARIMAX
 python -m src.montecarlo --calibrar     # tasas de severidad desde el CSV del CDC
 python -m src.calibracion               # (ya lo corre el pipeline) rangos calibrados 80% y 50%
 python -m src.actualizar                # (ya lo corre el pipeline) pronóstico de hoy con casos y clima 2026; ver data/raw/README.md para actualizar cada semana
@@ -217,13 +224,13 @@ Explicado en [docs/QUANT.md](docs/QUANT.md).
 
 ## Limitaciones (dicho con honestidad)
 
-- **2017 sigue subestimado:** el pronóstico llegó a unos 7,400 casos en 4 semanas frente a casi 19,000 reales. Fue un Niño Costero rápido y sin precedentes en los datos de entrenamiento.
-- Con el clima, el modelo es **más preciso pero más conservador**: detecta el 56% de los brotes. Bajar el umbral de alerta da más detecciones y más falsas alarmas.
+- **2017 sigue subestimado:** en el pico real, el pronóstico del 09/04 fue de 6,580 casos en 4 semanas frente a 18,939 observados (`reports/pico_2017.json`). Fue un Niño Costero rápido y sin precedentes en los datos de entrenamiento.
+- Con el clima, el modelo es **más preciso pero más conservador**: detecta el 57.1% de los brotes. Bajar el umbral de alerta da más detecciones y más falsas alarmas.
 - Una alerta solo sirve si alguien actúa: el impacto depende de que la DIRESA tenga recursos.
 - La notificación de casos llega con retraso.
 - La eficacia de las brigadas (15%), los días de estancia y el factor pico del Monte Carlo son **supuestos** a calibrar con expertos.
 - El archivo abierto llega hasta 2025. El pronóstico que usan Gemma, el boletín y el dashboard se actualiza con los casos 2026 de la sala situacional del CDC (`python -m src.actualizar`, ya incluido en el pipeline): el modelo se reentrena con 2026 y con el clima NASA 2026 (`data/raw/clima_nasa_power_2026.csv`, bajado con `python -m src.descargar_datos --clima-2026`; si falta el archivo o la cobertura es insuficiente, se entrena sin las variables de clima). En las semanas de 2026 ya conocidas el modelo reentrenado con clima fue algo mejor que sin clima, pero no le ganó a la persistencia en el conteo regional y subestimó la subida de fin de año.
-- A 4 semanas y por distrito, la incertidumbre real de un brote es grande: el rango calibrado del 80% mide unas 3 veces la mediana en semanas con brote. Angostarlo de verdad requiere pronosticar a 1–2 semanas o tener casos más recientes.
+- A 4 semanas y por distrito, la incertidumbre real de un brote es grande: el ancho relativo mediano del rango calibrado del 80% es 3.13 en semanas con al menos 10 casos. Angostarlo de verdad requiere pronosticar a 1–2 semanas o tener casos más recientes.
 
 ## Trabajo futuro
 

@@ -5,83 +5,84 @@
   "entrenado_hasta": "2025-11-30",
   "variables": "casos + El Niño + calendario (sin clima de 2026 en esta validación)",
   "semanas_distrito_evaluadas": 2860,
-  "mae_modelo": 20.689932575868927,
+  "mae_modelo": 20.79564981724226,
   "mae_persistencia": 16.51083916083916,
-  "mejora_vs_persistencia": -0.25311211467324135,
-  "cobertura_80": 0.6804195804195804,
-  "auc_brote": 0.9263074222623732,
-  "precision_alerta": 0.7338461538461538,
-  "recall_alerta": 0.792358803986711,
+  "mejora_vs_persistencia": -0.2595150140258118,
+  "cobertura_80": 0.6786713286713286,
+  "auc_brote": 0.9251829596650079,
+  "precision_alerta": 0.7385103011093502,
+  "recall_alerta": 0.7740863787375415,
   "distritos_con_brote": 44,
   "distritos_con_brote_alertados": 34,
   "distritos_alertados_sin_brote": 0,
   "anticipacion": {
     "anio": 2026,
+    "maximo_posible": 4,
     "distritos_con_brote": 44,
-    "alertados_a_tiempo": 19,
-    "semanas_anticipacion_mediana": 7.0
+    "alertados_a_tiempo": 15,
+    "semanas_anticipacion_mediana": 4.0
   },
   "region": {
-    "mae_modelo": 1289.9426288298107,
+    "mae_modelo": 1295.5208699437028,
     "mae_persistencia": 851.75,
     "cobertura_80": 0.4772727272727273
   },
   "pronostico_hoy": {
     "desde_semana": "SE49-2026 (2026-12-06)",
-    "casos_region_q50": 5704,
+    "casos_region_q50": 5875,
     "casos_region_q10_q90": [
-      2373,
-      11595
+      2574,
+      11590
     ],
     "distritos_en_alerta": 43,
     "top": [
       {
         "distrito": "VEINTISEIS DE OCTUBRE",
-        "prob_brote": 0.97,
-        "q50": 667.15,
-        "q90": 1054.42
+        "prob_brote": 0.96,
+        "q50": 677.14,
+        "q90": 1140.42
       },
       {
         "distrito": "TAMBO GRANDE",
-        "prob_brote": 0.97,
-        "q50": 547.4,
-        "q90": 897.99
+        "prob_brote": 0.96,
+        "q50": 563.55,
+        "q90": 879.18
       },
       {
         "distrito": "LA ARENA",
-        "prob_brote": 0.96,
-        "q50": 262.79,
-        "q90": 544.15
-      },
-      {
-        "distrito": "PIURA",
         "prob_brote": 0.95,
-        "q50": 666.55,
-        "q90": 1277.73
-      },
-      {
-        "distrito": "PAITA",
-        "prob_brote": 0.95,
-        "q50": 207.42,
-        "q90": 474.19
-      },
-      {
-        "distrito": "PARIÑAS",
-        "prob_brote": 0.95,
-        "q50": 220.23,
-        "q90": 501.13
+        "q50": 288.44,
+        "q90": 511.09
       },
       {
         "distrito": "CASTILLA",
-        "prob_brote": 0.94,
-        "q50": 729.97,
-        "q90": 1122.93
+        "prob_brote": 0.93,
+        "q50": 733.67,
+        "q90": 1223.02
       },
       {
-        "distrito": "CATACAOS",
+        "distrito": "PIURA",
+        "prob_brote": 0.93,
+        "q50": 647.6,
+        "q90": 1329.83
+      },
+      {
+        "distrito": "SULLANA",
         "prob_brote": 0.91,
-        "q50": 248.37,
-        "q90": 592.75
+        "q50": 524.13,
+        "q90": 857.73
+      },
+      {
+        "distrito": "PAITA",
+        "prob_brote": 0.89,
+        "q50": 228.49,
+        "q90": 452.19
+      },
+      {
+        "distrito": "PARIÑAS",
+        "prob_brote": 0.89,
+        "q50": 242.19,
+        "q90": 489.25
       }
     ]
   }

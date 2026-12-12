@@ -1,25 +1,25 @@
 {
   "anio_evaluado": 2023,
-  "metrica": "caida del AUC al desordenar la variable (permutacion)",
+  "metrica": "Caída media positiva del AUC por variable (5 permutaciones, semilla 0)",
   "por_grupo_pct": {
-    "Casos recientes (contagio)": 78.7,
-    "Temperatura y humedad": 12.1,
-    "Época del año (Fourier)": 7.7,
-    "El Niño (ICEN, ONI, E, C)": 1.0,
-    "Lluvia": 0.6,
+    "Casos recientes (contagio)": 74.5,
+    "Temperatura y humedad": 11.1,
+    "Época del año (Fourier)": 6.3,
+    "El Niño (ICEN, ONI, E, C)": 4.5,
+    "Lluvia": 3.5,
     "Mismo periodo del año pasado": 0.0,
     "Tamaño del distrito": 0.0
   },
   "top_variables": {
-    "lag1": 0.0741,
-    "media4": 0.0264,
-    "media8": 0.0256,
-    "temp4": 0.0162,
-    "sem_sin": 0.012,
-    "hum4": 0.0039,
-    "lag2": 0.0039,
-    "lag4": 0.0014,
-    "e_index_lag2m": 0.0011,
-    "lluvia4": 0.0009
+    "lag1": 0.0602,
+    "media4": 0.0239,
+    "media8": 0.0124,
+    "temp4": 0.0098,
+    "sem_sin": 0.0085,
+    "hum4": 0.0057,
+    "lag2": 0.0054,
+    "oni": 0.0039,
+    "lluvia_anomalia": 0.0023,
+    "lluvia8": 0.0018
   }
 }
