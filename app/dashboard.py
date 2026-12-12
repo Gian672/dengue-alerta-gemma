@@ -39,13 +39,26 @@ TIENE_50 = "q25" in pron.columns
 # --- Modo replay: ver lo que el sistema habría dicho en una semana pasada
 from src import herramientas  # noqa: E402
 
+DEMO = "2023-03-05"  # semana del brote récord de 2023: la mejor para mostrar el sistema
 with st.sidebar:
-    st.header("Semana a analizar")
+    st.header("¿Qué semana quieres ver?")
     fechas = sorted(back["fecha"].unique(), reverse=True)
-    opciones = ["Actual"] + [pd.Timestamp(f).strftime("%Y-%m-%d") for f in fechas]
-    eleccion = st.selectbox("Pronóstico", opciones,
-                            help="Elige una fecha pasada para ver qué habría alertado el "
-                                 "sistema (pronóstico fuera de muestra del backtest).")
+    pasadas = [pd.Timestamp(f).strftime("%Y-%m-%d") for f in fechas]
+    modo = st.radio("Modo", ["🦟 Demo: brote de marzo 2023", "📅 Pronóstico actual (dic. 2025)",
+                             "🔁 Otra semana pasada"],
+                    help="Demo y semanas pasadas: el pronóstico se hizo SIN conocer el futuro "
+                         "(backtest) y se compara con lo que realmente pasó.")
+    if modo.startswith("🦟"):
+        eleccion = DEMO if DEMO in pasadas else pasadas[0]
+    elif modo.startswith("📅"):
+        eleccion = "Actual"
+    else:
+        eleccion = st.selectbox("Semana", pasadas,
+                                index=pasadas.index(DEMO) if DEMO in pasadas else 0)
+    st.divider()
+    st.markdown("**Cómo usarlo**\n\n1. Mira el **mapa**: rojo = distrito en alerta.\n"
+                "2. **Pregúntale a Gemma** (botones de ejemplo o tu propia pregunta).\n"
+                "3. Descarga el **boletín semanal** que redacta Gemma.")
 if eleccion == "Actual":
     herramientas.FECHA_REPLAY = None
 else:
@@ -90,7 +103,7 @@ if "y" in pron.columns:
                                                  "✅", "❌")
         nombres_comp.append("¿Dentro del rango 50%?")
     comp.columns = nombres_comp
-    with st.expander("Los 10 distritos con más casos reales: pronóstico vs. realidad", expanded=True):
+    with st.expander("Los 10 distritos con más casos reales: pronóstico vs. realidad", expanded=False):
         st.dataframe(comp.round({c: 0 for c in q_nom + ["Casos reales"]}), hide_index=True, width="stretch",
                      column_config={"Prob. brote": st.column_config.ProgressColumn(
                          format="percent", min_value=0, max_value=1)})
@@ -116,37 +129,93 @@ c4.metric(f"Anticipación en {ant['anio']}",
           f"{ant['semanas_anticipacion_mediana'] or '–'} sem.",
           help=f"{ant['alertados_a_tiempo']} de {ant['distritos_con_brote']} brotes alertados a tiempo")
 
-tab4, tab6, tab1, tab2, tab5, tab3 = st.tabs(["🤖 Agente Gemma", "📄 Boletín semanal (Gemma)",
-                                              "Mapa de riesgo", "Plan de brigadas",
-                                              "Recursos (Monte Carlo)", "Backtest"])
+if eleccion == "Actual" and int((pron["prob_brote"] >= UMBRAL_ALERTA).sum()) == 0:
+    st.info("El último dato abierto es de diciembre de 2025, temporada baja del dengue: por eso hoy no hay "
+            "distritos en alerta y el mapa sale en verde. Para ver el sistema en un brote real, elige "
+            "**🦟 Demo: brote de marzo 2023** en la barra lateral.")
+
+EJEMPLOS = ["¿Qué distritos debo priorizar esta semana?", "Tengo 12 brigadas, ¿dónde las mando?",
+            "¿Alcanzan las camas de hospital en la región?", "¿Qué tan confiable es el pronóstico?"]
+
+col_mapa, col_chat = st.columns([1, 1])
+with col_mapa:
+    st.subheader("🗺️ Mapa de riesgo")
+    mapa = pron.dropna(subset=["lat", "lon"]).copy()
+    mapa["color"] = mapa["prob_brote"].map(
+        lambda p: "#d62728" if p >= UMBRAL_ALERTA else ("#ff9f1c" if p >= UMBRAL_ALERTA / 2
+                                                        else "#2ca02c"))
+    mapa["tam"] = 1500 + 9000 * mapa["prob_brote"]
+    st.map(mapa, latitude="lat", longitude="lon", color="color", size="tam", zoom=7, height=430)
+    st.caption(f"🔴 En alerta (≥{UMBRAL_ALERTA:.0%}) · 🟠 Vigilancia ({UMBRAL_ALERTA / 2:.0%}–{UMBRAL_ALERTA:.0%}) "
+               "· 🟢 Riesgo bajo. Punto más grande = mayor probabilidad de brote.")
+    top_alerta = pron.sort_values("prob_brote", ascending=False).head(5)
+    st.markdown("**Mayor riesgo:** " + " · ".join(
+        f"{r.distrito} ({r.prob_brote:.0%})" for r in top_alerta.itertuples()))
+
+with col_chat:
+    st.subheader("🤖 Pregúntale a Gemma")
+    if "chat" not in st.session_state:
+        st.session_state.chat = []
+    caja = st.container(height=430)
+    with caja:
+        if not st.session_state.chat:
+            st.caption("Gemma (local, sin internet) decide qué herramienta del modelo usar y responde "
+                       "solo con sus cifras. Elige una pregunta de ejemplo o escribe la tuya; "
+                       "tarda unos 30 segundos.")
+        for m in st.session_state.chat:
+            st.chat_message(m["role"]).write(m["content"])
+    b1, b2 = st.columns(2)
+    elegida = None
+    for i, q in enumerate(EJEMPLOS):
+        if (b1 if i % 2 == 0 else b2).button(q, key=f"ejemplo_{i}", width="stretch"):
+            elegida = q
+    escrita = st.chat_input("Escribe tu pregunta a Gemma")
+    pregunta = escrita or elegida
+    if pregunta:
+        with caja:
+            st.chat_message("user").write(pregunta)
+            with st.chat_message("assistant"):
+                with st.spinner("Gemma está consultando el modelo... (unos 30 segundos)"):
+                    try:
+                        from src.agente import responder
+                        out = responder(pregunta, historial=st.session_state.chat)
+                        st.write(out["respuesta"])
+                        with st.expander("Herramientas que usó Gemma"):
+                            st.json(out["herramientas_usadas"])
+                        texto = out["respuesta"]
+                    except RuntimeError as e:
+                        st.error(str(e))
+                        texto = None
+        st.session_state.chat.append({"role": "user", "content": pregunta})
+        if texto:
+            st.session_state.chat.append({"role": "assistant", "content": texto})
+    if st.session_state.chat and st.button("🗑️ Borrar conversación"):
+        st.session_state.chat = []
+        st.rerun()
+
+st.divider()
+tab6, tab1, tab2, tab5, tab3 = st.tabs(["📄 Boletín semanal (Gemma)", "📋 Tabla de distritos",
+                                        "🚑 Plan de brigadas", "🛏️ Recursos (Monte Carlo)",
+                                        "📈 Backtest"])
 
 with tab1:
-    izq, der = st.columns([1, 1])
-    with izq:
-        mapa = pron.dropna(subset=["lat", "lon"]).copy()
-        mapa["color"] = mapa["prob_brote"].map(
-            lambda p: "#d62728" if p >= UMBRAL_ALERTA else ("#ff9f1c" if p >= UMBRAL_ALERTA / 2
-                                                            else "#2ca02c"))
-        mapa["tam"] = 800 + 6000 * mapa["prob_brote"]
-        st.map(mapa, latitude="lat", longitude="lon", color="color", size="tam")
-    with der:
-        if TIENE_50:
-            cols = ["distrito", "provincia", "prob_brote", "q10", "q25", "q50", "q75", "q90"]
-            nombres = ["Distrito", "Provincia", "Prob. brote", "p10", "p25", "Casos (mediana)", "p75", "p90"]
-        else:
-            cols = ["distrito", "provincia", "prob_brote", "q10", "q50", "q90"]
-            nombres = ["Distrito", "Provincia", "Prob. brote", "Casos (p10)",
-                       "Casos (mediana)", "Casos (p90)"]
-        if "y" in pron.columns:  # replay: mostrar lo que realmente ocurrió
-            cols, nombres = cols + ["y"], nombres + ["Casos reales"]
-        tabla = pron.sort_values("prob_brote", ascending=False)[cols].copy()
-        tabla.columns = nombres
-        st.dataframe(tabla.round({c: 1 for c in nombres[3:]}), hide_index=True, width="stretch", height=420,
-                     column_config={"Prob. brote": st.column_config.ProgressColumn(
-                         format="percent", min_value=0, max_value=1)})
-        if TIENE_50:
-            st.caption("Casos de las próximas 4 semanas. Lo más probable: entre p25 y p75 (rango 50%). "
-                       "Con 80% de confianza: entre p10 y p90. Rangos calibrados con el error histórico.")
+    if TIENE_50:
+        cols = ["distrito", "provincia", "prob_brote", "q10", "q25", "q50", "q75", "q90"]
+        nombres = ["Distrito", "Provincia", "Prob. brote", "p10", "p25", "Casos (mediana)", "p75", "p90"]
+    else:
+        cols = ["distrito", "provincia", "prob_brote", "q10", "q50", "q90"]
+        nombres = ["Distrito", "Provincia", "Prob. brote", "Casos (p10)",
+                   "Casos (mediana)", "Casos (p90)"]
+    if "y" in pron.columns:  # replay: mostrar lo que realmente ocurrió
+        cols, nombres = cols + ["y"], nombres + ["Casos reales"]
+    tabla = pron.sort_values("prob_brote", ascending=False)[cols].copy()
+    tabla.columns = nombres
+    st.dataframe(tabla.round({c: 1 for c in nombres[3:]}), hide_index=True, width="stretch", height=420,
+                 column_config={"Prob. brote": st.column_config.ProgressColumn(
+                     format="percent", min_value=0, max_value=1)})
+    if TIENE_50:
+        st.caption("Casos de las próximas 4 semanas. Lo más probable: entre p25 y p75 (rango 50%). "
+                   "Con 80% de confianza: entre p10 y p90. Rangos calibrados con el error histórico.")
 
 with tab2:
     n = st.slider("Brigadas disponibles esta semana", 1, 60, 15)
@@ -232,31 +301,6 @@ with tab3:
         if (DOCS / "intervalos_vs_ingenuos.png").exists():
             st.image(str(DOCS / "intervalos_vs_ingenuos.png"), width=900)
     st.json({k: v for k, v in met.items() if k != "por_anio"}, expanded=False)
-
-with tab4:
-    st.write("Pregúntale a Gemma, por ejemplo: *¿Qué distritos debo priorizar esta semana?* "
-             "· *Tengo 12 brigadas, ¿dónde las mando?* · *¿Cómo está el Distrito 04?*")
-    if "chat" not in st.session_state:
-        st.session_state.chat = []
-    for m in st.session_state.chat:
-        st.chat_message(m["role"]).write(m["content"])
-    if pregunta := st.chat_input("Escribe tu pregunta"):
-        st.chat_message("user").write(pregunta)
-        with st.chat_message("assistant"):
-            with st.spinner("Gemma está consultando el modelo..."):
-                try:
-                    from src.agente import responder
-                    out = responder(pregunta, historial=st.session_state.chat)
-                    st.write(out["respuesta"])
-                    with st.expander("Herramientas usadas por Gemma"):
-                        st.json(out["herramientas_usadas"])
-                    texto = out["respuesta"]
-                except RuntimeError as e:
-                    st.error(str(e))
-                    texto = None
-        st.session_state.chat.append({"role": "user", "content": pregunta})
-        if texto:
-            st.session_state.chat.append({"role": "assistant", "content": texto})
 
 with tab6:
     from src import boletin
