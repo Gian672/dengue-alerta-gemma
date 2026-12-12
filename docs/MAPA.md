@@ -141,11 +141,11 @@ Detalle y fórmulas en [QUANT.md](QUANT.md).
 | Resultado | Valor | Archivo |
 |---|---|---|
 | Mejora del error frente a persistencia / estacional | 33% / 63% | `reports/metricas.json` |
-| Mejora frente a SARIMA / SARIMAX (provincia, años con brote) | 9% / 9% (MAE 108 vs. 118.7 y 119.3) | `reports/benchmark_sarima.json` |
+| Mejora frente a SARIMA / SARIMAX (provincia, años con brote) | 8% / 9% (MAE 121.3 vs. 132.4 y 133.1) | `reports/benchmark_sarima.json` |
 | AUC de detección de brotes | 0.95 | `reports/metricas.json` |
 | Precisión de las alertas | 78% (22 falsas alarmas de cada 100) | `reports/metricas.json` |
-| Brotes detectados (recall) | 58% | `reports/metricas.json` |
-| Replay 05/03/2023: pronóstico vs. real | mediana 3,311; p90 calibrado 8,714 (sin calibrar 6,455); real 4,831; 24 de 28 brotes alertados | `data/processed/predicciones_backtest.csv` |
+| Brotes detectados (recall) | 56% | `reports/metricas.json` |
+| Replay 05/03/2023: pronóstico vs. real | mediana 2,663; p90 sin calibrar 5,095; real 4,831; 19 de 28 brotes alertados | `data/processed/predicciones_backtest.csv` |
 | Cobertura real del rango 80% en semanas con ≥10 casos | 74% calibrado (61% sin calibrar) | `reports/calibracion.json` |
 | Interval score (menor = mejor), semanas con ≥10 casos | 446 calibrado, 473 original, 596 persistencia ingenua, 1,078 climatología | `reports/calibracion.json` |
 | Aporte del clima (ablación) | error 7.40 → 6.91; precisión 70% → 78%; recall 68% → 58% | `reports/ablacion.json` |

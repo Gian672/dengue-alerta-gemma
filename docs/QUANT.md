@@ -114,7 +114,7 @@ $$\text{mejora} = 1 - \frac{\text{error del modelo}}{\text{error del benchmark}}
 |---|---|---|
 | Persistencia | "las próximas 4 semanas serán como las últimas 4" | **33%** |
 | Estacional | "será como el mismo periodo del año pasado" | **63%** |
-| **SARIMA** | econometría clásica, solo con el historial de casos | **9%** |
+| **SARIMA** | econometría clásica, solo con el historial de casos | **8%** |
 | **SARIMAX** | SARIMA + lluvia + ICEN, de forma lineal | **9%** |
 
 *(SARIMA y SARIMAX: a nivel provincia, en los años con brote: 2010, 2015–2017, 2021–2024.)*
