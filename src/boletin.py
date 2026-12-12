@@ -21,7 +21,7 @@ from datetime import datetime
 
 from . import herramientas
 from .agente import SISTEMA, _chat
-from .config import REPORTS
+from .config import REPORTS, UMBRAL_ALERTA
 
 CARPETA = REPORTS / "boletines"
 
@@ -69,6 +69,7 @@ def verificar_cifras(texto: str, datos, permitidos_extra=()) -> dict:
     _numeros_de_datos(datos, validos)
     validos.update(float(x) for x in permitidos_extra)
     validos.update(float(x) for x in range(0, 13))   # conteos de viñetas, "4 semanas", "3 acciones"
+    validos.update((50.0, 80.0, 90.0))                # niveles de confianza: "con 80% de confianza", p90
     sospechosos = []
     for n in numeros_en(texto):
         ok = any(abs(n - v) <= max(1.0, 0.02 * abs(v)) for v in validos)
@@ -100,9 +101,13 @@ PEDIDO_REGIONAL = """Datos de la región (única fuente de cifras):
 {datos}
 
 Redacta el RESUMEN EJECUTIVO del boletín semanal de dengue para el director de la DIRESA.
-Máximo 150 palabras, con viñetas: cuántos distritos están en alerta y cuáles son los
-principales, dónde conviene mandar las brigadas, y qué pasa con las camas hospitalarias
-(escenario central y pesimista). Termina recordando que es un pronóstico, no una certeza."""
+Máximo 150 palabras, con viñetas:
+- cuántos distritos están en alerta en total (de cuántos) y cuáles tienen mayor riesgo;
+- dónde mandar las brigadas (todos los distritos del reparto) y cuántos casos se evitarían;
+- casos esperados en la región (escenario central y pesimista p90);
+- camas de hospital y camas UCI en la semana pico (escenario central y pesimista p90).
+No confundas casos con camas: usa cada cifra con la etiqueta que tiene en los datos.
+Termina recordando que es un pronóstico, no una certeza."""
 
 
 def _json_seguro(crudo: str) -> dict:
@@ -127,9 +132,29 @@ def redactar_distrito(nombre: str) -> dict:
 
 
 def redactar_regional(top: int, brigadas: int) -> dict:
-    datos = {"ranking": herramientas.ranking_riesgo(top=top),
-             "brigadas": herramientas.plan_brigadas(n_brigadas=brigadas),
-             "camas": herramientas.recursos_hospitalarios("region")}
+    rk = herramientas.ranking_riesgo(top=top)
+    br = herramientas.plan_brigadas(n_brigadas=brigadas)
+    mc = herramientas.recursos_hospitalarios("region")
+    pron = herramientas._pron()
+    datos = {  # resumen con etiquetas claras: así Gemma no confunde casos con camas
+        "semana_base": rk["semana_base"],
+        "distritos_en_alerta_total": int((pron["prob_brote"] >= UMBRAL_ALERTA).sum()),
+        "distritos_totales": int(len(pron)),
+        "umbral_alerta_pct": rk["umbral_alerta_pct"],
+        "distritos_con_mayor_riesgo": [
+            {k: d[k] for k in ("distrito", "provincia", "probabilidad_brote_pct",
+                               "casos_esperados", "rango_80pct")} for d in rk["distritos"]],
+        "plan_brigadas": {"brigadas_disponibles": br["n_brigadas"],
+                          "casos_evitados_estimados": br["casos_evitados_total_estimado"],
+                          "reparto": [{"distrito": a["distrito"], "brigadas": int(a["brigadas"])}
+                                      for a in br["asignacion"]]},
+        "casos_region_prox_4_semanas": {"escenario_central": round(mc["casos"]["mediana"]),
+                                        "escenario_pesimista_p90": round(mc["casos"]["p90"])},
+        "camas_hospital_semana_pico": {"escenario_central": round(mc["camas"]["mediana"]),
+                                       "escenario_pesimista_p90": round(mc["camas"]["p90"])},
+        "camas_uci_semana_pico": {"escenario_central": round(mc["camas_uci"]["mediana"]),
+                                  "escenario_pesimista_p90": round(mc["camas_uci"]["p90"])},
+    }
     texto = _chat([{"role": "system", "content": SISTEMA},
                    {"role": "user", "content": PEDIDO_REGIONAL.format(
                        datos=json.dumps(datos, ensure_ascii=False, default=str))}], largo=600)
