@@ -8,7 +8,8 @@ import unicodedata
 
 import pandas as pd
 
-from .config import HORIZONTE, RETRASO_NOTIFICACION, METRICAS, PANEL, PRED_BACKTEST, PRON_ACTUAL, UMBRAL_ALERTA
+from .config import (HORIZONTE, METRICAS, PANEL, PANEL_OPERATIVO, PRED_BACKTEST, PRON_ACTUAL,
+                     RETRASO_INDICES_NINO, RETRASO_NOTIFICACION, UMBRAL_ALERTA)
 from .optimizacion import asignar_brigadas
 
 
@@ -63,14 +64,27 @@ def detalle_distrito(distrito: str) -> dict:
         return {"error": f"No encontré el distrito '{distrito}'.",
                 "distritos_disponibles": sorted(pron["distrito"].tolist())[:50]}
     r = m.iloc[0]
-    panel = pd.read_csv(PANEL, dtype={"ubigeo": str}, parse_dates=["fecha"])
+    panel = None
+    if FECHA_REPLAY is None and PANEL_OPERATIVO.exists():
+        panel = pd.read_csv(PANEL_OPERATIVO, dtype={"ubigeo": str}, parse_dates=["fecha"])
+    if panel is None or panel["fecha"].max() != r["fecha"]:
+        panel = pd.read_csv(PANEL, dtype={"ubigeo": str}, parse_dates=["fecha"])
     h = panel[(panel["ubigeo"] == r["ubigeo"]) & (panel["fecha"] <= r["fecha"])].sort_values("fecha")
     # Casos: solo los ya notificados (hasta t - RETRASO), los mismos que vio el modelo
     hc = h[h["fecha"] <= r["fecha"] - pd.Timedelta(weeks=RETRASO_NOTIFICACION)]
     ult8 = h.tail(8)
     mismas_semanas = h[h["semana"].isin(ult8["semana"]) & (h["fecha"] < ult8["fecha"].min())]
-    lluvia_reciente = ult8["precip_mm"].sum()
-    lluvia_normal = mismas_semanas.groupby("anio")["precip_mm"].sum().mean()
+    # El panel histórico solo contiene lluvia observada.
+    lluvia = "precip_mm_observada" if "precip_mm_observada" in h else "precip_mm"
+    actual = h[h["fecha"] == r["fecha"]]
+    dias = 0
+    if not actual.empty and pd.notna(actual.iloc[0][lluvia]):
+        dias = int(actual.iloc[0].get("dias_clima", 7))
+    lluvia_reciente = ult8[lluvia].sum(min_count=8) if dias else None
+    lluvia_normal = mismas_semanas.groupby("anio")[lluvia].sum().mean()
+    corte = r["fecha"] - pd.Timedelta(weeks=RETRASO_INDICES_NINO)
+    icen = h.loc[h["fecha"] <= corte, "icen"].dropna()
+    temp4 = h.tail(4)["temp_c"].mean()
     return {
         "distrito": r["distrito"], "provincia": r["provincia"],
         "probabilidad_brote_pct": round(100 * float(r["prob_brote"])),
@@ -81,13 +95,15 @@ def detalle_distrito(distrito: str) -> dict:
         "umbral_brote_casos": round(float(r["umbral_brote"])),
         "casos_ultimas_4_semanas_notificadas": int(hc.tail(4)["casos"].sum()),
         "casos_4_semanas_previas": int(hc.tail(8).head(4)["casos"].sum()),
-        "lluvia_ultimas_8_semanas_mm": round(float(lluvia_reciente), 1),
+        "lluvia_ultimas_8_semanas_mm": (round(float(lluvia_reciente), 1)
+                                        if pd.notna(lluvia_reciente) else None),
+        "lluvia_semana_actual_incompleta": dias < 7,
+        "dias_clima_semana_actual": dias,
         "lluvia_normal_mismas_semanas_mm": (round(float(lluvia_normal), 1)
-                                            if pd.notna(lluvia_normal) else None),
-        "temperatura_promedio_4_semanas_c": (round(float(h.tail(4)["temp_c"].mean()), 1)
-                                             if h["temp_c"].notna().any() else None),
-        "icen_ultimo": (round(float(h["icen"].dropna().iloc[-1]), 2)
-                        if h["icen"].notna().any() else None),
+                                            if pd.notna(lluvia_normal) and pd.notna(lluvia_reciente)
+                                            else None),
+        "temperatura_promedio_4_semanas_c": round(float(temp4), 1) if pd.notna(temp4) else None,
+        "icen_ultimo": round(float(icen.iloc[-1]), 2) if not icen.empty else None,
     }
 
 

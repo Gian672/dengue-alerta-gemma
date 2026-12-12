@@ -174,7 +174,7 @@ def grafico_backtest(pred: pd.DataFrame):
     plt.close(fig)
 
 
-def pronostico_actual(df: pd.DataFrame) -> pd.DataFrame:
+def pronostico_actual(df: pd.DataFrame, guardar: bool = True) -> pd.DataFrame:
     """Entrena con TODA la historia y pronostica desde la última semana disponible."""
     ultima = df["fecha"].max()
     # Mismo corte que el backtest: el objetivo de una fila solo se conoce
@@ -186,5 +186,6 @@ def pronostico_actual(df: pd.DataFrame) -> pd.DataFrame:
     pron = predecir(modelos, clf, umbral, actual).drop(columns=["y", "brote_real"])
     pron["semanas_pronosticadas"] = HORIZONTE
     pron = pron.sort_values("prob_brote", ascending=False)
-    pron.to_csv(PRON_ACTUAL, index=False)
+    if guardar:
+        pron.to_csv(PRON_ACTUAL, index=False)
     return pron

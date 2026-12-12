@@ -1,12 +1,15 @@
 """Descarga automática de los datos que tienen API pública.
 
 Uso:
-    python -m src.descargar_datos --inicio 2015-01-01 --fin 2026-11-30
+    python -m src.descargar_datos --inicio 2000-01-01 --fin 2025-12-31   # histórico
+    python -m src.descargar_datos --clima-2026   # clima 2026 para el pronóstico de hoy
 
 Descarga:
   1. ONI (Índice Oceánico Niño, NOAA)  -> data/raw/oni.csv
   2. Clima diario por distrito (NASA POWER) -> data/raw/clima_nasa_power.csv
      (requiere data/raw/distritos.csv con ubigeo, lat, lon)
+     Con --clima-2026: del 28/12/2025 a hoy -> data/raw/clima_nasa_power_2026.csv
+     (no toca el archivo histórico ni el ONI; lo usa src.actualizar)
 
 Los datos de dengue (MINSA), población (INEI) e ICEN (IGP) se descargan a mano:
 ver docs/DATOS.md.
@@ -42,7 +45,7 @@ def descargar_oni() -> pd.DataFrame:
     return df
 
 
-def descargar_nasa_power(inicio: str, fin: str) -> pd.DataFrame:
+def descargar_nasa_power(inicio: str, fin: str, archivo: str = "clima_nasa_power.csv") -> pd.DataFrame:
     """Lluvia, temperatura y humedad diarias para el centroide de cada distrito."""
     ruta = DATA_RAW / "distritos.csv"
     if not ruta.exists():
@@ -82,8 +85,8 @@ def descargar_nasa_power(inicio: str, fin: str) -> pd.DataFrame:
         print(f"  OK {d['ubigeo']} {d.get('distrito', '')}")
         time.sleep(1)  # ser amables con la API
     clima = pd.concat(tablas, ignore_index=True).replace(-999, pd.NA)
-    clima.to_csv(DATA_RAW / "clima_nasa_power.csv", index=False)
-    print(f"Clima: {len(clima)} filas -> data/raw/clima_nasa_power.csv")
+    clima.to_csv(DATA_RAW / archivo, index=False)
+    print(f"Clima: {len(clima)} filas -> data/raw/{archivo}")
     return clima
 
 
@@ -92,7 +95,12 @@ def main():
     ap.add_argument("--inicio", default="2015-01-01")
     ap.add_argument("--fin", default=pd.Timestamp.today().strftime("%Y-%m-%d"))
     ap.add_argument("--solo-oni", action="store_true")
+    ap.add_argument("--clima-2026", action="store_true",
+                    help="solo clima del 28/12/2025 a hoy -> clima_nasa_power_2026.csv")
     a = ap.parse_args()
+    if a.clima_2026:   # desde la SE53-2025 (28/12), que el histórico deja con solo 4 días
+        descargar_nasa_power("2025-12-28", a.fin, archivo="clima_nasa_power_2026.csv")
+        return
     descargar_oni()
     if not a.solo_oni:
         descargar_nasa_power(a.inicio, a.fin)

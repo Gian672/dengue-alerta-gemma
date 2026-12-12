@@ -51,7 +51,7 @@ Todo se evaluó con un **backtest walk-forward con purga, 2003–2025**: para pr
 
 ## 🆕 Prueba con datos reales de 2026
 
-Tomamos los casos de 2026 por distrito y semana que publica el CDC-MINSA (sala situacional diaria, Piura: **25,125 casos** al 11/12/2026, `data/raw/casos_2026_piura_sala_diaria.csv`) y evaluamos el modelo **entrenado solo hasta 2025** (`python -m src.validacion_2026`).
+Tomamos los casos de 2026 por distrito y semana que publica el CDC-MINSA (sala situacional diaria, Piura: **25,125 casos** al 11/12/2026, `data/raw/casos_2026_piura_sala_diaria.csv`) y evaluamos el modelo **congelado en 2025 y sin clima de 2026** (`python -m src.validacion_2026`).
 
 | Resultado 2026 (fuera de muestra) | Valor |
 |---|---|
@@ -60,9 +60,11 @@ Tomamos los casos de 2026 por distrito y semana que publica el CDC-MINSA (sala s
 | Precisión / recall de las alertas | 73% / 79% |
 | AUC de la probabilidad de brote | 0.93 |
 | Anticipación (19 distritos alertados antes del inicio) | mediana **7 semanas** |
-| Conteo de casos vs. persistencia | **peor (−25%)**: el brote de fin de año fue atípico y no hay clima NASA 2026 |
+| Conteo de casos vs. persistencia | **peor (−25%)**: el brote de fin de año fue atípico y la validación excluyó el clima de 2026 |
 
-**Pronóstico de hoy (desde SE 49-2026):** ≈ 5,700 casos en las próximas 4 semanas (rango 80%: 2,400–11,600), 43 distritos en alerta.
+**Proyección del modelo congelado en 2025, sin clima de 2026 (SE 49-2026)** — ≈ 5,700 casos en las próximas 4 semanas (rango 80%: 2,400–11,600), 43 distritos en alerta.
+
+El **pronóstico operativo vigente** se actualiza con los casos de 2026 y se publica en [reports/pronostico_operativo.json](reports/pronostico_operativo.json).
 
 ## 📐 Métodos estadísticos adicionales (`python -m src.estadistica`)
 
@@ -129,7 +131,7 @@ git clone <url-del-repo> && cd dengue-alerta-gemma
 python -m pip install -r requirements.txt
 
 # Gemma local
-ollama pull gemma4:e4b
+ollama pull gemma4:e2b   # modelo por defecto (GEMMA_MODEL); e4b también sirve
 
 # Prueba rápida con datos sintéticos (no son reales)
 python -m src.pipeline --sintetico
@@ -137,10 +139,12 @@ python -m src.pipeline --sintetico
 # Datos reales (ver docs/DATOS.md para los archivos a descargar)
 python -m src.distritos_desde_shapefile --departamento PIURA
 python -m src.descargar_datos --inicio 2000-01-01 --fin 2025-12-31
-python -m src.pipeline --departamento PIURA
+python -m src.descargar_datos --clima-2026   # clima NASA 2026 para el pronóstico de hoy
+python -m src.pipeline --departamento PIURA  # incluye src.actualizar: casos + clima 2026
 python -m src.benchmark_sarima          # SARIMA y SARIMAX
 python -m src.montecarlo --calibrar     # tasas de severidad desde el CSV del CDC
 python -m src.calibracion               # (ya lo corre el pipeline) rangos calibrados 80% y 50%
+python -m src.actualizar                # (ya lo corre el pipeline) pronóstico de hoy con casos y clima 2026; ver data/raw/README.md para actualizar cada semana
 
 # Dashboard
 python -m streamlit run app/dashboard.py
@@ -216,7 +220,7 @@ Explicado en [docs/QUANT.md](docs/QUANT.md).
 - Una alerta solo sirve si alguien actúa: el impacto depende de que la DIRESA tenga recursos.
 - La notificación de casos llega con retraso.
 - La eficacia de las brigadas (15%), los días de estancia y el factor pico del Monte Carlo son **supuestos** a calibrar con expertos.
-- El archivo abierto llega hasta 2025: el pronóstico "actual" parte de la última semana de 2025.
+- El archivo abierto llega hasta 2025. El pronóstico que usan Gemma, el boletín y el dashboard se actualiza con los casos 2026 de la sala situacional del CDC (`python -m src.actualizar`, ya incluido en el pipeline): el modelo se reentrena con 2026 y con el clima NASA 2026 (`data/raw/clima_nasa_power_2026.csv`, bajado con `python -m src.descargar_datos --clima-2026`; si falta el archivo o la cobertura es insuficiente, se entrena sin las variables de clima). En las semanas de 2026 ya conocidas el modelo reentrenado con clima fue algo mejor que sin clima, pero no le ganó a la persistencia en el conteo regional y subestimó la subida de fin de año.
 - A 4 semanas y por distrito, la incertidumbre real de un brote es grande: el rango calibrado del 80% mide unas 3 veces la mediana en semanas con brote. Angostarlo de verdad requiere pronosticar a 1–2 semanas o tener casos más recientes.
 
 ## Trabajo futuro

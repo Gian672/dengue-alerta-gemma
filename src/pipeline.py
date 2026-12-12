@@ -8,7 +8,7 @@ import json
 
 import pandas as pd
 
-from . import calibracion, datos_sinteticos, features, modelo, procesar
+from . import actualizar, calibracion, datos_sinteticos, features, modelo, procesar
 from .config import PANEL, PRON_ACTUAL
 
 
@@ -21,6 +21,8 @@ def main():
     a = ap.parse_args()
 
     print("1) Datos")
+    if a.sintetico:
+        actualizar.limpiar_operativo()
     if a.usar_panel:
         panel = pd.read_csv(PANEL, dtype={"ubigeo": str}, parse_dates=["fecha"])
     elif a.sintetico:
@@ -41,6 +43,10 @@ def main():
 
     print("5) Calibración conformal de los intervalos (80% y 50%)")
     calibracion.main()
+
+    if not a.sintetico:
+        print("6) Pronóstico operativo con los casos más recientes (CDC 2026)")
+        actualizar.main()   # si no hay CSV 2026, deja el pronóstico del paso 4
     pron = pd.read_csv(PRON_ACTUAL)
 
     print("\n=== RESULTADOS ===")

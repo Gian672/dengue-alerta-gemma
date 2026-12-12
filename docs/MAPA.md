@@ -212,7 +212,7 @@ python -m src.boletin --replay 2023-03-05
 
 ## 10. Limitaciones
 
-- El archivo abierto del CDC termina en diciembre de 2025: el pronóstico "actual" parte de la última semana de 2025, que no es temporada de dengue. Para la demo se usa el **replay de 2023**.
+- El archivo histórico abierto del CDC termina en diciembre de 2025. El pronóstico operativo incorpora los casos de 2026 de la sala situacional del CDC mediante `src.actualizar`. Para la demo se usa el **replay de 2023**.
 - **2017 sigue subestimado** (unos 7,400 casos pronosticados frente a casi 19,000 reales en 4 semanas).
 - A 4 semanas y por distrito, la incertidumbre de un brote es grande: el rango calibrado del 80% mide unas 3 veces la mediana en semanas con brote. Angostarlo de verdad requiere pronosticar a 1–2 semanas o tener casos más recientes.
 - La eficacia de las brigadas (15%), los días de estancia y el factor pico del Monte Carlo son **supuestos**.

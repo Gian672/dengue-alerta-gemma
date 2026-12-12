@@ -3,7 +3,7 @@
   "casos_2026_piura": 25125,
   "semanas_publicadas": 49,
   "entrenado_hasta": "2025-11-30",
-  "variables": "casos + El Niño + calendario (sin clima NASA, no publicado para 2026)",
+  "variables": "casos + El Niño + calendario (sin clima de 2026 en esta validación)",
   "semanas_distrito_evaluadas": 2860,
   "mae_modelo": 20.689932575868927,
   "mae_persistencia": 16.51083916083916,

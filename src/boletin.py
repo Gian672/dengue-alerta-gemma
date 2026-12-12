@@ -70,7 +70,7 @@ def _valores_etiquetados(obj, ruta="", out=None):
         return out
     if isinstance(obj, (int, float)):
         out.append((ruta.lower(), float(obj)))
-        if 0 <= obj <= 1:
+        if 0 <= obj <= 1 and _es_porcentaje(ruta.lower()):
             out.append((ruta.lower(), float(round(100 * float(obj)))))
     elif isinstance(obj, dict):
         for k, v in obj.items():
@@ -81,12 +81,21 @@ def _valores_etiquetados(obj, ruta="", out=None):
     return out
 
 
-# palabra en el texto -> qué rutas de los datos pueden respaldar esa cifra
+def _es_porcentaje(ruta: str) -> bool:
+    # Los extremos de rango_80pct son casos, aunque el nombre incluya pct.
+    return "rango" not in ruta and any(
+        clave in ruta for clave in ("prob", "pct", "porcentaje", "proporcion", "proporción",
+                                    "cobertura", "precision", "precisión", "recall", "tasa")
+    )
+
+
+# Palabra en el texto -> rutas que pueden respaldar esa cifra.
 _ETIQUETAS = {
+    "%": _es_porcentaje,
     "uci": lambda r: "uci" in r,
     "cama": lambda r: "cama" in r and "uci" not in r,
     "caso": lambda r: any(w in r for w in ("caso", "rango", "umbral_brote", "q10", "q50", "q90")),
-    "brigada": lambda r: "brigada" in r,
+    "brigada": lambda r: "brigada" in r.rsplit(".", 1)[-1],
     "distrito": lambda r: "distrito" in r.rsplit(".", 1)[-1],
 }
 
@@ -96,18 +105,24 @@ def _cerca(n: float, v: float) -> bool:
     return abs(n - v) <= (0.5 if abs(v) < 20 else 0.02 * abs(v))
 
 
-def _etiqueta_de(texto: str, fin: int) -> str | None:
-    """Palabra clave que sigue a la cifra (antes de la siguiente cifra), p. ej. '12 camas UCI'."""
-    ventana = texto[fin:fin + 30].lower()
-    corte = re.search(r"\d", ventana)
-    ventana = ventana[:corte.start()] if corte else ventana
-    pos = {k: ventana.find(k) for k in _ETIQUETAS if ventana.find(k) >= 0}
-    if not pos:
-        return None
-    k = min(pos, key=pos.get)
-    if k == "cama" and "uci" in ventana[pos[k]:pos[k] + 14]:
-        return "uci"
-    return k
+def _etiqueta_de(texto: str, inicio: int, fin: int) -> str | None:
+    """Reconoce tanto '12 camas UCI' como 'Camas UCI: 12' dentro de la cláusula."""
+    despues = re.split(r"[;.\n\r\d]", texto[fin:fin + 30], maxsplit=1)[0].lower()
+    if despues.lstrip().startswith("%"):
+        return "%"
+    antes = re.split(r"[;.\n\r\d]", texto[max(0, inicio - 60):inicio])[-1].lower()
+    palabras = r"\b(uci|cama|caso|brigada|distrito)s?\b"
+    previa = re.search(
+        palabras + r"(?: de hospital| hospitalarias?| esperados?)?\s*:[\s*]*"
+        r"(?:escenario (?:central|pesimista)\s*)?$", antes)
+    if previa:
+        return previa[1]
+    siguiente = re.search(palabras, despues)
+    if siguiente:
+        if siguiente[1] == "cama" and re.match(r"\s+(?:de\s+)?uci\b", despues[siguiente.end():]):
+            return "uci"
+        return siguiente[1]
+    return None
 
 
 def verificar_cifras(texto: str, datos, permitidos_extra=()) -> dict:
@@ -116,31 +131,60 @@ def verificar_cifras(texto: str, datos, permitidos_extra=()) -> dict:
     dato con esa misma etiqueta. Así '12 camas UCI' con el 12 de otra variable falla.
     """
     from .config import HORIZONTE
+
+    def nombres_campos(obj):
+        if isinstance(obj, dict):
+            for clave, valor in obj.items():
+                yield str(clave)
+                yield from nombres_campos(valor)
+        elif isinstance(obj, (list, tuple)):
+            for valor in obj:
+                yield from nombres_campos(valor)
+
+    patron = r"(?:^|_)(?:(\d+)_semanas?|ultimas_(\d+))(?=_|$)"
+    semanas = {int(a or b) for campo in nombres_campos(datos)
+               for a, b in re.findall(patron, campo, re.I)}
     etiquetados = _valores_etiquetados(datos)
     validos = {v for _, v in etiquetados}
     validos.update(float(x) for x in permitidos_extra)
-    validos.update(float(x) for x in range(1, HORIZONTE + 1))   # "próximas 4 semanas"
     no_encontradas, mal_etiquetadas, revisadas = [], [], 0
     for m in _NUM.finditer(texto):
         n = _a_numero(m.group())
         if n is None:
             continue
         inicio_linea = texto.rfind("\n", 0, m.start()) + 1
-        if texto[inicio_linea:m.start()].strip(" -*#") == "" and texto[m.end():m.end() + 1] in ".)":
-            continue                                    # viñeta numerada "1." / "2)"
-        if m.start() > 0 and texto[m.start() - 1] in "pPqQ":
-            continue                                    # nombre de percentil: p90, q50
+        antes = texto[inicio_linea:m.start()]
+        despues = texto[m.end():]
+        if (m.group().isdigit() and 1 <= n <= 20
+                and re.match(r"[.)][ \t]", despues)):
+            numero = int(n)
+            if (not antes.strip()
+                    or (numero > 1 and re.search(rf"(?<![\w.,]){numero - 1}[.)][ \t]", antes))
+                    or (numero < 20 and re.search(rf"(?<![\w.,]){numero + 1}[.)][ \t]",
+                                                  despues.partition("\n")[0]))):
+                continue
+        if (re.search(r"\b[pq]$", antes, re.I) and not re.match(r"\w", despues)
+                and (m.group() in {"10", "25", "50", "75", "90"}
+                     or antes[-1].lower() + m.group() == "p95")):
+            continue
         revisadas += 1
-        sigue = texto[m.end():m.end() + 2].lstrip()
-        if n in (50.0, 80.0, 90.0) and sigue.startswith("%"):
-            continue                                    # nivel de confianza "80%"
+        if (m.group().isdigit() and n >= 1
+                and re.match(r"[ \t]+semanas?\b", despues, re.I)):
+            if n > HORIZONTE and n not in semanas:
+                no_encontradas.append(n)
+            continue
+        etiqueta = _etiqueta_de(texto, m.start(), m.end())
+        if etiqueta == "%" and n in (50, 80, 90):
+            if (re.search(r"\b(?:rango|intervalo)(?:\s+del?)?\s*$", antes, re.I)
+                    or re.match(r"\s*%\s+(?:de\s+)?confianza\b", despues, re.I)):
+                continue
         if not any(_cerca(n, v) for v in validos):
             no_encontradas.append(n)
             continue
-        etiqueta = _etiqueta_de(texto, m.end())
         if etiqueta:
-            candidatos = [v for r, v in etiquetados if _ETIQUETAS[etiqueta](r)]
-            if candidatos and not any(_cerca(n, v) for v in candidatos):
+            candidatos = [v for r, v in etiquetados if _ETIQUETAS[etiqueta](r)
+                          and (etiqueta == "%" or not _es_porcentaje(r))]
+            if not any(_cerca(n, v) for v in candidatos):
                 mal_etiquetadas.append(f"{m.group()} {etiqueta}")
     vacio = not texto or not texto.strip()
     return {"cifras_revisadas": revisadas,
@@ -251,9 +295,18 @@ def generar(top: int = 3, brigadas: int = 15, replay: str | None = None, avance=
 
 def a_markdown(b: dict) -> str:
     def sello(v):
-        return ("✅ Cifras verificadas contra el modelo" if v["ok"] else
-                "⚠️ Revisar cifras no encontradas en los datos: "
-                + ", ".join(f"{x:g}" for x in v["cifras_no_encontradas"]))
+        if v["ok"]:
+            return "✅ Cifras verificadas contra el modelo"
+        motivos = []
+        if v["cifras_no_encontradas"]:
+            motivos.append("cifras no encontradas en los datos: "
+                           + ", ".join(f"{x:g}" for x in v["cifras_no_encontradas"]))
+        if v.get("cifras_con_etiqueta_incorrecta"):
+            motivos.append("cifras con etiqueta incorrecta: "
+                           + ", ".join(v["cifras_con_etiqueta_incorrecta"]))
+        if v.get("texto_vacio"):
+            motivos.append("texto vacío")
+        return "⚠️ Revisar " + ("; ".join(motivos) or "el boletín")
     modo = f" (replay: como si fuera {b['replay']})" if b["replay"] else ""
     partes = [f"# Boletín semanal de dengue: Piura",
               f"Semana base: {b['semana_base']}{modo} · Generado: {b['generado']} · "

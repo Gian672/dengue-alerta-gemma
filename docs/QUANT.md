@@ -206,7 +206,7 @@ Desde 2012 se usa la clasificación de la OMS de 2009 (con o sin signos de alarm
 - Con el clima, el modelo **alerta menos** (recall de 58%).
 - La comparación con SARIMA se hizo a nivel provincia, sumando la media aproximada de los distritos (regla de Swanson: 0.3·p10 + 0.4·p50 + 0.3·p90).
 - Los días de estancia, el factor pico y la eficacia de las brigadas son **supuestos**.
-- El archivo del CDC llega hasta 2025.
+- El archivo histórico abierto del CDC llega hasta 2025.
 
 ---
 

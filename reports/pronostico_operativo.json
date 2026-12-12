@@ -1,0 +1,94 @@
+{
+  "fuente_casos": "CDC-MINSA 2000-2025 (datos abiertos) + 2026 (sala situacional diaria, SE1-SE49; la SE49 está incompleta)",
+  "desde_semana": "SE49-2026 (2026-12-06)",
+  "semanas_pronosticadas": "2026-12-13 a 2027-01-09",
+  "casos_usados_hasta_semana_que_inicia": "2026-11-29",
+  "entrenado_con_objetivos_hasta": "2026-11-01",
+  "variables": "las 23 del backtest: casos + clima NASA (hasta 2026-12-09) + El Niño + calendario",
+  "calibracion": "ajustes conformales del backtest",
+  "suma_medianas_distritales": 14517,
+  "nota_suma": "suma de medianas por distrito; no es un intervalo regional",
+  "distritos_en_alerta": 50,
+  "top": [
+    {
+      "distrito": "CURA MORI",
+      "provincia": "PIURA",
+      "prob_brote": 1.0,
+      "q50": 391.67,
+      "q10": 172.27,
+      "q90": 1161.57
+    },
+    {
+      "distrito": "CATACAOS",
+      "provincia": "PIURA",
+      "prob_brote": 1.0,
+      "q50": 728.63,
+      "q10": 302.29,
+      "q90": 2395.46
+    },
+    {
+      "distrito": "LA ARENA",
+      "provincia": "PIURA",
+      "prob_brote": 1.0,
+      "q50": 661.89,
+      "q10": 284.87,
+      "q90": 2109.74
+    },
+    {
+      "distrito": "PAITA",
+      "provincia": "PAITA",
+      "prob_brote": 1.0,
+      "q50": 595.77,
+      "q10": 225.27,
+      "q90": 1782.25
+    },
+    {
+      "distrito": "VEINTISEIS DE OCTUBRE",
+      "provincia": "PIURA",
+      "prob_brote": 1.0,
+      "q50": 1480.28,
+      "q10": 737.96,
+      "q90": 4345.86
+    },
+    {
+      "distrito": "TAMBO GRANDE",
+      "provincia": "PIURA",
+      "prob_brote": 1.0,
+      "q50": 1273.05,
+      "q10": 602.91,
+      "q90": 3607.56
+    },
+    {
+      "distrito": "PARIÑAS",
+      "provincia": "TALARA",
+      "prob_brote": 1.0,
+      "q50": 621.78,
+      "q10": 249.41,
+      "q90": 2010.99
+    },
+    {
+      "distrito": "LA UNION",
+      "provincia": "PIURA",
+      "prob_brote": 0.99,
+      "q50": 314.46,
+      "q10": 120.58,
+      "q90": 1046.5
+    },
+    {
+      "distrito": "PIURA",
+      "provincia": "PIURA",
+      "prob_brote": 0.99,
+      "q50": 1514.0,
+      "q10": 843.18,
+      "q90": 4837.73
+    },
+    {
+      "distrito": "CASTILLA",
+      "provincia": "PIURA",
+      "prob_brote": 0.99,
+      "q50": 1578.43,
+      "q10": 871.6,
+      "q90": 4684.82
+    }
+  ]
+}
