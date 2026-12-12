@@ -1,8 +1,8 @@
 # 🦟 Vigía Dengue: alerta temprana de dengue con Gemma local
 
-**Le dice a la DIRESA qué distritos van a tener brote de dengue en las próximas 4 semanas, a dónde mandar sus brigadas y cuántas camas preparar, antes de que los hospitales se llenen.**
+**Un agente Gemma local que le dice a la DIRESA qué distritos van a tener brote de dengue en las próximas 4 semanas, a dónde mandar sus brigadas y cuántas camas preparar, antes de que los hospitales se llenen.**
 
-DevFest Lima 2026 · Tracks **IA para Impacto Social** · **Agentes de IA** · **IA Local** · Equipo **Quant Squad**
+DevFest Lima 2026 · Tracks **IA para Impacto Social** · **Agentes de IA** · **IA Local** · Equipo **Quantchetones**
 ODS 3 (Salud y bienestar) · ODS 13 (Acción por el clima) · ODS 6 (Agua limpia)
 
 ---
@@ -13,26 +13,33 @@ ODS 3 (Salud y bienestar) · ODS 13 (Acción por el clima) · ODS 6 (Agua limpia
 - La respuesta suele ser **reactiva**: se actúa cuando la curva ya subió.
 - Las acciones que funcionan (eliminar criaderos, control larvario, preparar unidades febriles) sirven **antes** del pico. Llegar semanas antes cambia el resultado.
 
-## La solución
+## La solución: un agente Gemma que coordina todo
+
+**Gemma es el cerebro del sistema; los modelos cuantitativos son sus herramientas.** El funcionario de salud le habla a Gemma en español; Gemma decide qué herramientas usar, las ejecuta, combina los resultados y produce el plan de acción y el boletín semanal. Las cifras salen siempre de las herramientas, y un verificador comprueba que Gemma no invente ninguna.
 
 ```mermaid
 flowchart TD
-    A["Datos abiertos<br/>CDC-MINSA · NASA POWER · NOAA · IGP"] --> B["Panel semana × distrito<br/>(65 distritos de Piura, 2000–2025)"]
-    B --> C["Modelo quant<br/>ensamble de cuantiles + probabilidad de brote"]
-    C --> D["Optimizador de brigadas"]
-    C --> M["Monte Carlo<br/>camas y camas UCI"]
-    C --> E{{"Gemma local<br/>agente con herramientas"}}
-    D --> E
-    M --> E
-    E --> F["Dashboard: mapa de riesgo, brigadas,<br/>recursos, backtest, chat"]
+    U["Funcionario de la DIRESA<br/>pregunta en español"] --> G{{"Agente Gemma 4 · 100% local (Ollama)<br/>planifica → llama herramientas → redacta"}}
+    G -->|tool calling| T1["Pronóstico probabilístico<br/>casos p10–p90 + P(brote)"]
+    G -->|tool calling| T2["Optimizador de brigadas"]
+    G -->|tool calling| T3["Monte Carlo de camas<br/>y camas UCI"]
+    G -->|tool calling| T4["Desempeño del modelo<br/>(backtest)"]
+    T1 & T2 & T3 & T4 --> G
+    G --> O1["Respuesta y plan de acción (chat)"]
+    G --> O2["Boletín semanal automático:<br/>resumen DIRESA + alerta técnica +<br/>mensaje a la comunidad por distrito"]
+    O1 & O2 --> V["Verificador de cifras:<br/>cada número debe existir en los datos"]
+    D["Datos abiertos<br/>CDC-MINSA · NASA POWER · NOAA · IGP"] --> T1
 ```
 
-1. **Modelo quant (el motor):** pronostica los casos de las próximas 4 semanas por distrito, con un rango de confianza del 80% y la probabilidad de brote.
-2. **Optimizador:** reparte las brigadas disponibles donde evitan más casos.
-3. **Monte Carlo:** simula 10,000 escenarios para estimar camas y camas UCI necesarias, y la probabilidad de superar la capacidad.
-4. **Gemma 4 (corre 100% local con Ollama):** entiende la pregunta del funcionario, decide qué herramienta usar y responde con un plan de acción. **Gemma no inventa cifras**: todos los números salen del modelo.
+1. **Agente Gemma 4 (corre 100% local con Ollama):** entiende la pregunta, **decide qué herramienta usar** (planificación en JSON), las ejecuta y redacta la respuesta usando solo sus resultados. Es el componente que convierte números en decisiones.
+2. **Boletín semanal automático:** Gemma no solo conversa, **produce el entregable**: un resumen ejecutivo para la DIRESA y, por cada distrito en alerta, una alerta técnica para el centro de salud y un mensaje en lenguaje simple para la comunidad (WhatsApp, radio).
+3. **Verificador de cifras:** revisa cada número que escribe Gemma contra los datos de las herramientas; si aparece uno que no salió del modelo, lo marca.
+4. **Herramientas cuantitativas que usa Gemma:**
+   - **Pronóstico probabilístico:** casos de las próximas 4 semanas por distrito, con rangos calibrados (50% y 80%) y probabilidad de brote.
+   - **Optimizador:** reparte las brigadas donde evitan más casos.
+   - **Monte Carlo:** 10,000 escenarios de camas y camas UCI, y probabilidad de superar la capacidad.
 
-Por qué Gemma local: los datos de salud no salen del establecimiento, funciona con internet limitado y no hay costo por consulta.
+**Por qué Gemma local:** los datos de salud no salen del establecimiento, funciona con internet limitado o sin internet, y no hay costo por consulta. Un modelo abierto y pequeño como Gemma (e4b o e2b) corre en la laptop de un centro de salud.
 
 ## Resultados (datos reales de Piura)
 
@@ -111,6 +118,10 @@ python -m streamlit run app/dashboard.py
 
 # Agente por línea de comandos
 python -m src.agente "Tengo 12 brigadas, ¿dónde las mando esta semana?"
+
+# Boletín semanal redactado por Gemma (con verificador de cifras)
+python -m src.boletin --replay 2023-03-05   # demo: como si fuera esa semana
+python -m src.boletin --top 5 --brigadas 15 # pronóstico actual
 ```
 
 ## Estructura
@@ -129,10 +140,11 @@ python -m src.agente "Tengo 12 brigadas, ¿dónde las mando esta semana?"
 │   ├── montecarlo.py                camas y camas UCI (10,000 escenarios)
 │   ├── optimizacion.py              asignación óptima de brigadas
 │   ├── herramientas.py              funciones que Gemma puede llamar
-│   ├── agente.py                    agente Gemma vía Ollama
+│   ├── agente.py                    agente Gemma vía Ollama (planifica y llama herramientas)
+│   ├── boletin.py                   boletín semanal escrito por Gemma + verificador de cifras
 │   ├── datos_sinteticos.py          datos de prueba (NO son reales)
 │   └── pipeline.py                  corre todo
-├── app/dashboard.py                 Streamlit: mapa, brigadas, recursos, backtest, chat
+├── app/dashboard.py                 Streamlit: agente Gemma, boletín, mapa, brigadas, recursos, backtest
 ├── docs/  MAPA.md (todo el proyecto paso a paso) · DATOS.md · QUANT.md · gráficos
 ├── reports/                         métricas, benchmark, ablación, tasas de severidad
 └── data/                            (no se sube: está en .gitignore)
@@ -182,7 +194,7 @@ Explicado en [docs/QUANT.md](docs/QUANT.md).
 
 Conexión con los reportes semanales del CDC para pronosticar en tiempo real, validación con una DIRESA, alertas por WhatsApp, mensajes en quechua y extensión a Tumbes, Lambayeque y Loreto.
 
-## Equipo: Quant Squad
+## Equipo: Quantchetones
 
 <!-- Reparto sugerido: ajústenlo a lo que cada uno hizo de verdad -->
 
@@ -195,4 +207,4 @@ Conexión con los reportes semanales del CDC para pronosticar en tiempo real, va
 
 ## Licencia
 
-MIT
+Apache License 2.0 (ver [LICENSE](LICENSE)).
