@@ -52,7 +52,7 @@ def panel_2026(panel: pd.DataFrame) -> tuple[pd.DataFrame, int]:
     mes = filas["fecha"].dt.to_period("M")
     for nombre, cols in (("oni", ["oni"]), ("icen", ["icen"]), ("indices_ec", ["e_index", "c_index"])):
         idx = pd.read_csv(DATA_RAW / f"{nombre}.csv")
-        idx["p"] = pd.PeriodIndex(year=idx["anio"], month=idx["mes"], freq="M")
+        idx["p"] = pd.PeriodIndex.from_fields(year=idx["anio"], month=idx["mes"], freq="M")
         idx = idx.set_index("p")[cols].sort_index()
         rango = pd.period_range(idx.index.min(), mes.max(), freq="M")
         idx = idx.reindex(rango).ffill()

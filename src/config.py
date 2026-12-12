@@ -18,6 +18,7 @@ for _p in (DATA_RAW, DATA_PROC, REPORTS, DOCS):
 PANEL = DATA_PROC / "panel.csv"                      # semana × distrito, listo para modelar
 PRED_BACKTEST = DATA_PROC / "predicciones_backtest.csv"
 PRON_ACTUAL = DATA_PROC / "pronostico_actual.csv"    # lo que consume el agente y el dashboard
+PANEL_OPERATIVO = DATA_PROC / "panel_operativo.csv"  # panel + casos recientes (2026), para el pronóstico de hoy
 METRICAS = REPORTS / "metricas.json"
 
 # --- Parámetros del problema -----------------------------------------------
