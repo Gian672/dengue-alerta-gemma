@@ -159,9 +159,15 @@ else:
     c3.metric("Cobertura intervalo 80%", f"{met['cobertura_intervalo_80']:.0%}",
               help="Idealmente cerca de 80%: el intervalo está bien calibrado")
 ant = met["anticipacion"]
-c4.metric(f"Anticipación en {ant['anio']}",
-          f"{ant['semanas_anticipacion_mediana'] or '–'} sem.",
-          help=f"{ant['alertados_a_tiempo']} de {ant['distritos_con_brote']} brotes alertados a tiempo")
+# La tarjeta usa la validación con datos reales de 2026 (la misma cifra que el README);
+# si no existe, cae al peor año del backtest
+_f26 = Path(METRICAS).parent / "validacion_2026.json"
+ant_tarjeta = (json.loads(_f26.read_text(encoding="utf-8")).get("anticipacion") if _f26.exists() else None) or ant
+c4.metric(f"Anticipación en {ant_tarjeta['anio']}",
+          f"{ant_tarjeta['semanas_anticipacion_mediana'] or '–'} sem.",
+          help=f"Mediana de semanas entre la primera alerta y el inicio del brote, en los "
+               f"{ant_tarjeta['alertados_a_tiempo']} de {ant_tarjeta['distritos_con_brote']} distritos "
+               "con brote que fueron alertados antes del inicio")
 
 if eleccion == "Actual" and int((pron["prob_brote"] >= UMBRAL_ALERTA).sum()) == 0:
     st.info("El último dato abierto es de diciembre de 2025, temporada baja del dengue: por eso hoy no hay "
