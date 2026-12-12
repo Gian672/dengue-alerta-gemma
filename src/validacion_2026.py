@@ -2,7 +2,7 @@
 
 El modelo se entrena solo con datos hasta 2025 (como si lo hubiéramos instalado el
 1 de enero de 2026) y se compara semana a semana con los casos que el CDC publicó
-para 2026. Al final pronostica las 4 semanas siguientes al último dato (hoy).
+para 2026. Al final pronostica las 4 semanas siguientes al último dato con el modelo congelado.
 
 Fuente 2026: CDC-MINSA, Sala situacional diaria de dengue, "Matrices semanales",
 departamento PIURA (casos confirmados + probables por distrito y semana epidemiológica).
@@ -20,7 +20,7 @@ from .config import (DATA_RAW, DOCS, HORIZONTE, PANEL, REPORTS, RETRASO_NOTIFICA
 
 CSV_2026 = DATA_RAW / "casos_2026_piura_sala_diaria.csv"
 SE1_2026 = pd.Timestamp("2026-01-04")          # SE 1-2026: 4 al 10 de enero
-CLIMA = ["lluvia4", "lluvia8", "lluvia_anomalia", "temp4", "hum4"]  # NASA 2026 no disponible
+CLIMA = ["lluvia4", "lluvia8", "lluvia_anomalia", "temp4", "hum4"]  # Se excluye el clima en la validación congelada
 SALIDA = REPORTS / "validacion_2026.json"
 PRED_2026 = DATA_RAW.parent / "processed" / "predicciones_2026.csv"
 
@@ -32,6 +32,8 @@ def _norm(x: str) -> str:
 def panel_2026(panel: pd.DataFrame) -> tuple[pd.DataFrame, int]:
     ancho = pd.read_csv(CSV_2026)
     semanas = [c for c in ancho.columns if c != "distrito"]
+    if "distrito" not in ancho or not semanas or semanas != [str(i) for i in range(1, len(semanas) + 1)]:
+        raise ValueError("El CSV 2026 debe contener distrito y semanas consecutivas de 1 a N.")
     largo = ancho.melt(id_vars="distrito", var_name="semana", value_name="casos")
     largo["semana"] = largo["semana"].astype(int)
     largo["key"] = largo["distrito"].map(_norm)
@@ -73,7 +75,7 @@ def main():
     df.loc[df["fecha"] + pd.Timedelta(weeks=HORIZONTE) > ultima_completa, "y"] = np.nan
 
     feats = [f for f in features.FEATURES if f not in CLIMA]
-    modelo.FEATURES = feats      # 2026 no tiene clima NASA: modelo con casos + El Niño
+    modelo.FEATURES = feats      # Validación congelada sin clima de 2026
     corte = SE1_2026 - pd.Timedelta(weeks=HORIZONTE + RETRASO_NOTIFICACION)
     train = df[(df["fecha"] < corte) & df["y"].notna()]
     modelos, clf, umbral = modelo.entrenar(train)
@@ -95,7 +97,7 @@ def main():
         "casos_2026_piura": int(p26["casos"].sum()),
         "semanas_publicadas": n_sem,
         "entrenado_hasta": str(corte.date()),
-        "variables": "casos + El Niño + calendario (sin clima NASA, no publicado para 2026)",
+        "variables": "casos + El Niño + calendario (sin clima de 2026 en esta validación)",
         "semanas_distrito_evaluadas": int(len(ev)),
         "mae_modelo": mae, "mae_persistencia": mae_p, "mejora_vs_persistencia": 1 - mae / mae_p,
         "cobertura_80": float(((ev["y"] >= ev["q10"]) & (ev["y"] <= ev["q90"])).mean()),

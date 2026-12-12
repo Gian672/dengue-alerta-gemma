@@ -406,7 +406,7 @@ with tab7:
         st.subheader("Prueba con datos reales de 2026 (fuera de muestra)")
         st.caption("Modelo entrenado solo hasta 2025 y comparado con los casos que el CDC publicó en 2026 "
                    f"para Piura ({v['casos_2026_piura']:,} casos, corte {v['fuente'].split('corte ')[-1]}). "
-                   "Sin clima NASA (no publicado para 2026).")
+                   "Esta validación se hizo sin incorporar el clima de 2026.")
         a, b, c, d = st.columns(4)
         a.metric("Distritos con brote alertados",
                  f"{v['distritos_con_brote_alertados']} de {v['distritos_con_brote']}")
@@ -418,7 +418,7 @@ with tab7:
         if img.exists():
             st.image(str(img))
         h = v["pronostico_hoy"]
-        st.markdown(f"**Pronóstico de hoy** (desde {h['desde_semana']}): **{h['casos_region_q50']:,} casos** "
+        st.markdown(f"**Proyección del modelo congelado en 2025 sin clima de 2026** (desde {h['desde_semana']}): **{h['casos_region_q50']:,} casos** "
                     f"en las próximas 4 semanas en la región (rango 80%: {h['casos_region_q10_q90'][0]:,}–"
                     f"{h['casos_region_q10_q90'][1]:,}); **{h['distritos_en_alerta']} distritos en alerta**.")
         if e:
@@ -426,7 +426,7 @@ with tab7:
             st.markdown(
                 f"**Pruebas estadísticas.** En 2026 el conteo de casos del modelo ML fue peor que la "
                 f"persistencia (Diebold-Mariano p = {v26['diebold_mariano_ml_vs_persistencia']['p_valor']:.2f}): "
-                "el brote de fin de año fue atípico y no hay clima 2026. La **combinación Bates-Granger** "
+                "el brote de fin de año fue atípico y la validación excluyó el clima de 2026. La **combinación Bates-Granger** "
                 f"(pondera modelo y persistencia por su error reciente) queda a la par "
                 f"(p = {v26['diebold_mariano_combinacion_vs_persistencia']['p_valor']:.2f}). "
                 f"La probabilidad de brote sí funciona: Brier skill score {v26['brier_skill_score']:.2f}.")

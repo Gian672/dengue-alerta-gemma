@@ -21,6 +21,8 @@ def main():
     a = ap.parse_args()
 
     print("1) Datos")
+    if a.sintetico:
+        actualizar.limpiar_operativo()
     if a.usar_panel:
         panel = pd.read_csv(PANEL, dtype={"ubigeo": str}, parse_dates=["fecha"])
     elif a.sintetico:
