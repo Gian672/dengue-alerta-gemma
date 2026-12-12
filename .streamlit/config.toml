@@ -15,4 +15,6 @@ toolbarMode = "viewer"
 gatherUsageStats = false
 
 [server]
+# Puerto fijo del dashboard: http://localhost:8501
+port = 8501
 headless = false
