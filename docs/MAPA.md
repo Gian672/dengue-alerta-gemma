@@ -2,7 +2,7 @@
 
 Este documento cuenta **todo** el proyecto en orden: qué problema elegimos, qué se instaló, de dónde salió cada dato, qué hace cada parte del programa, cómo se validó, qué errores encontramos y cómo se subió el repositorio. Cada cifra indica el archivo del que sale, para que cualquiera la pueda verificar.
 
-> Equipo Quant Squad · DevFest Lima 2026 · Tracks: IA para Impacto Social, Agentes de IA, IA Local · Repositorio: `Gian672/dengue-alerta-gemma` (privado por ahora).
+> Equipo Quantchetones · DevFest Lima 2026 · Tracks: IA para Impacto Social, Agentes de IA, IA Local · Repositorio: `Gian672/dengue-alerta-gemma` (privado por ahora).
 
 ---
 
@@ -65,6 +65,7 @@ flowchart LR
 | 12 | **Documentación**: README, `docs/QUANT.md` (metodología), `docs/DATOS.md` (datos). | `docs/` |
 | 13 | **Repositorio en GitHub**: se creó la cuenta `Gian672` y el repositorio privado `dengue-alerta-gemma`; los archivos se subieron por la web de GitHub. | Entregable en GitHub |
 | 14 | **Revisión del rango** ("¿no es muy ancho?"): diagnóstico, **calibración conformal**, rango del 50% e **interval score** frente a intervalos ingenuos. Se corrigieron dos errores del dashboard (sección 7). | `src/calibracion.py`, `reports/calibracion.json` |
+| 15 | **Gemma como componente principal** (reglas del hackathon): Gemma pasa a ser el coordinador del sistema. Nuevo **boletín semanal automático** (`src/boletin.py`): Gemma redacta el resumen para la DIRESA y, por distrito en alerta, una alerta técnica y un mensaje para la comunidad; un **verificador de cifras** comprueba que cada número exista en los datos de las herramientas. Pestaña nueva en el dashboard y licencia cambiada a **Apache 2.0**. | `src/boletin.py`, `reports/boletines/`, `LICENSE`, `NOTICE` |
 
 ---
 
@@ -112,6 +113,7 @@ Todos son **abiertos**. Los archivos pesados no se suben a GitHub (están en `.g
 | `src/optimizacion.py` | Reparte N brigadas donde evitan más casos (cada brigada evita 15% de los casos restantes: supuesto) | pronóstico | plan de brigadas |
 | `src/herramientas.py` | Las funciones que Gemma puede usar: ranking de riesgo, detalle de distrito, plan de brigadas, recursos hospitalarios, desempeño del modelo; también el modo replay | todo lo anterior | JSON para Gemma |
 | `src/agente.py` | Gemma 4 vía Ollama: (1) planifica qué herramientas usar (en JSON), (2) Python las ejecuta, (3) Gemma redacta la respuesta en español **solo con las cifras de las herramientas** | pregunta | respuesta + herramientas usadas |
+| `src/boletin.py` | Gemma redacta el boletín semanal (resumen regional + alerta técnica + mensaje a la comunidad por distrito) y el verificador revisa que cada cifra exista en los datos de las herramientas | pronóstico + herramientas | `reports/boletines/boletin_<semana>.md` y `.json` |
 | `src/medir_gemma.py` | Mide la velocidad de e4b y e2b | – | `reports/velocidad_gemma.json` |
 | `src/pipeline.py` | Corre en orden: datos → variables → backtest → pronóstico actual → calibración | – | todo lo de `data/processed` y `reports` |
 | `src/datos_sinteticos.py` | Datos **inventados** solo para probar que el código corre | – | panel de prueba |
@@ -199,6 +201,9 @@ python -m src.medir_gemma
 
 # 4) Dashboard
 python -m streamlit run app/dashboard.py
+
+# 5) Boletín semanal escrito por Gemma
+python -m src.boletin --replay 2023-03-05
 ```
 
 **Pendiente para que sea 100% reproducible:** la corrida sin clima (`reports/metricas_sin_clima.json`, insumo de la ablación) y la importancia de variables (`reports/importancia_variables.json`) se calcularon con scripts de apoyo durante el desarrollo que todavía no están en el repositorio. Los resultados sí están en `reports/`.
