@@ -1,6 +1,6 @@
 {
   "nivel": "provincia",
-  "semanas_comparadas": 3744,
+  "semanas_comparadas": 3328,
   "anios": [
     2010,
     2015,
@@ -12,14 +12,16 @@
     2024
   ],
   "mae": {
-    "modelo_ml": 108.01775487685387,
-    "modelo_ml_suma_medianas": 109.14525037175383,
-    "persistencia": 181.35416666666666,
-    "sarima": 118.6632481709985,
-    "sarimax": 119.26764727409824
+    "modelo_ml": 121.34608427598656,
+    "modelo_ml_suma_medianas": 120.97556864131555,
+    "persistencia": 203.22596153846155,
+    "sarima": 132.4489096186335,
+    "sarimax": 133.13145703269745
   },
-  "mejora_vs_sarima": 0.08971179752979663,
-  "mejora_vs_sarimax": 0.0943247616127626,
+  "mejora_vs_sarima": 0.08382723100262468,
+  "mejora_vs_sarima_con_mediana": 0.08662465406739628,
+  "mejora_vs_sarimax": 0.08852432790408338,
+  "mejora_vs_sarimax_con_mediana": 0.09130740894991018,
   "especificacion": {
     "sarima": "ARIMA(1,0,1) + Fourier K=2 (estacionalidad anual) sobre log(1+casos)",
     "sarimax": "SARIMA + lluvia 4 semanas e ICEN, ambos rezagados (conocidos al pronosticar)"
