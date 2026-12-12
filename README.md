@@ -47,6 +47,9 @@ Todo se evaluó con un **backtest walk-forward con purga, 2003–2025**: para pr
 
 ![Backtest](docs/backtest.png)
 
+
+> **Auditoría (12/12/2026).** Corregimos tres fugas de información futura: la "lluvia normal" ahora usa solo años anteriores, los índices de El Niño (ONI, ICEN, E, C) se usan con ~9 semanas de rezago de publicación, y el pronóstico actual respeta el retraso de notificación igual que el backtest. Las cifras de esta página ya son las del modelo corregido; los resultados previos están en `data/processed/_respaldo_antes_correcciones/`.
+
 ### La prueba de fuego: el brote récord de 2023
 
 Con un modelo entrenado **solo con datos hasta 2022**, el pronóstico del **5 de marzo de 2023** para las 4 semanas siguientes fue:
@@ -57,7 +60,7 @@ Con un modelo entrenado **solo con datos hasta 2022**, el pronóstico del **5 de
 | Escenario pesimista (p90, rango calibrado) | 8,714 (sin calibrar: 6,455) |
 | **Casos reales** | **4,831** (dentro del rango) |
 | Distritos del top 10 con el valor real dentro de su rango 80% | **10 de 10** |
-| **Distritos con brote real que fueron alertados** | **24 de 28** |
+| **Distritos con brote real que fueron alertados** | **19 de 28** |
 
 ### Métricas del backtest (2003–2025, fuera de muestra)
 
@@ -65,7 +68,7 @@ Con un modelo entrenado **solo con datos hasta 2022**, el pronóstico del **5 de
 |---|---|
 | Mejora del error frente a la persistencia ("seguirá como las últimas semanas") | **33%** |
 | Mejora frente al estacional ingenuo ("será como el año pasado") | **63%** |
-| Mejora frente a **SARIMA** (años con brote, nivel provincia) | **9%** |
+| Mejora frente a **SARIMA** (años con brote, nivel provincia) | **8%** |
 | Mejora frente a **SARIMAX** con clima (años con brote, nivel provincia) | **9%** |
 | AUC para detectar brotes | **0.95** |
 | Precisión de las alertas | **78%** (22 falsas alarmas de cada 100) |
@@ -85,7 +88,7 @@ El rango se evalúa con el **interval score** (Gneiting y Raftery, 2007): suma e
 | Error medio por distrito | 7.40 | **6.91** (−6.6%) |
 | Mejora frente a la persistencia | 28% | **33%** |
 | Precisión de las alertas | 70% | **78%** |
-| Brotes detectados (recall) | **68%** | 58% |
+| Brotes detectados (recall) | **68%** | 56% |
 
 El SARIMAX con clima **no** mejoró frente al SARIMA sin clima, pero el modelo de machine learning sí: el efecto del clima es **no lineal** (lluvia + calor + El Niño se potencian), y un modelo lineal no lo captura.
 
@@ -183,7 +186,7 @@ Explicado en [docs/QUANT.md](docs/QUANT.md).
 ## Limitaciones (dicho con honestidad)
 
 - **2017 sigue subestimado:** el pronóstico llegó a unos 7,400 casos en 4 semanas frente a casi 19,000 reales. Fue un Niño Costero rápido y sin precedentes en los datos de entrenamiento.
-- Con el clima, el modelo es **más preciso pero más conservador**: detecta el 58% de los brotes. Bajar el umbral de alerta da más detecciones y más falsas alarmas.
+- Con el clima, el modelo es **más preciso pero más conservador**: detecta el 56% de los brotes. Bajar el umbral de alerta da más detecciones y más falsas alarmas.
 - Una alerta solo sirve si alguien actúa: el impacto depende de que la DIRESA tenga recursos.
 - La notificación de casos llega con retraso.
 - La eficacia de las brigadas (15%), los días de estancia y el factor pico del Monte Carlo son **supuestos** a calibrar con expertos.

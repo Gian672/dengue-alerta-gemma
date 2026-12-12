@@ -1,4 +1,8 @@
 @echo off
 cd /d "%~dp0"
-python -m streamlit run app/dashboard.py
+set PY=python
+if exist ".venv\Scripts\python.exe" set PY=".venv\Scripts\python.exe"
+if not exist ".venv\Scripts\python.exe" where py >nul 2>nul && set PY=py
+set PYTHONIOENCODING=utf-8
+%PY% -m streamlit run app/dashboard.py
 pause
