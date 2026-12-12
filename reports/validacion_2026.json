@@ -1,0 +1,88 @@
+{
+  "fuente": "CDC-MINSA, Sala situacional diaria de dengue (Matrices semanales, PIURA), corte 11-12-2026",
+  "casos_2026_piura": 25125,
+  "semanas_publicadas": 49,
+  "entrenado_hasta": "2025-11-30",
+  "variables": "casos + El Niño + calendario (sin clima NASA, no publicado para 2026)",
+  "semanas_distrito_evaluadas": 2860,
+  "mae_modelo": 20.689932575868927,
+  "mae_persistencia": 16.51083916083916,
+  "mejora_vs_persistencia": -0.25311211467324135,
+  "cobertura_80": 0.6804195804195804,
+  "auc_brote": 0.9263074222623732,
+  "precision_alerta": 0.7338461538461538,
+  "recall_alerta": 0.792358803986711,
+  "distritos_con_brote": 44,
+  "distritos_con_brote_alertados": 34,
+  "distritos_alertados_sin_brote": 0,
+  "anticipacion": {
+    "anio": 2026,
+    "distritos_con_brote": 44,
+    "alertados_a_tiempo": 19,
+    "semanas_anticipacion_mediana": 7.0
+  },
+  "region": {
+    "mae_modelo": 1289.9426288298107,
+    "mae_persistencia": 851.75,
+    "cobertura_80": 0.4772727272727273
+  },
+  "pronostico_hoy": {
+    "desde_semana": "SE49-2026 (2026-12-06)",
+    "casos_region_q50": 5704,
+    "casos_region_q10_q90": [
+      2373,
+      11595
+    ],
+    "distritos_en_alerta": 43,
+    "top": [
+      {
+        "distrito": "VEINTISEIS DE OCTUBRE",
+        "prob_brote": 0.97,
+        "q50": 667.15,
+        "q90": 1054.42
+      },
+      {
+        "distrito": "TAMBO GRANDE",
+        "prob_brote": 0.97,
+        "q50": 547.4,
+        "q90": 897.99
+      },
+      {
+        "distrito": "LA ARENA",
+        "prob_brote": 0.96,
+        "q50": 262.79,
+        "q90": 544.15
+      },
+      {
+        "distrito": "PIURA",
+        "prob_brote": 0.95,
+        "q50": 666.55,
+        "q90": 1277.73
+      },
+      {
+        "distrito": "PAITA",
+        "prob_brote": 0.95,
+        "q50": 207.42,
+        "q90": 474.19
+      },
+      {
+        "distrito": "PARIÑAS",
+        "prob_brote": 0.95,
+        "q50": 220.23,
+        "q90": 501.13
+      },
+      {
+        "distrito": "CASTILLA",
+        "prob_brote": 0.94,
+        "q50": 729.97,
+        "q90": 1122.93
+      },
+      {
+        "distrito": "CATACAOS",
+        "prob_brote": 0.91,
+        "q50": 248.37,
+        "q90": 592.75
+      }
+    ]
+  }
+}

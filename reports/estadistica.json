@@ -1,0 +1,163 @@
+{
+  "metodos": "1. Binomial negativa (GLM): el modelo clásico de la epidemiología para conteos,\n   reentrenado cada año (walk-forward), como segundo benchmark.\n2. Combinación de pronósticos de Bates-Granger: pondera el modelo y la persistencia\n   según su error reciente (solo errores ya observables: respeta el retraso).\n3. Prueba de Diebold-Mariano (varianza HAC de Newey-West): ¿la mejora es\n   estadísticamente significativa o suerte?\n4. Bootstrap por bloques móviles: intervalo de confianza 95% de la mejora.\n5. Brier skill score y diagrama de confiabilidad de la probabilidad de brote.\n    python -m src.estadistica        (después de src.validacion_2026)",
+  "backtest_2003_2025": {
+    "periodo": "2003-2025 (backtest walk-forward)",
+    "mae": {
+      "modelo_ml": 6.841263890415145,
+      "persistencia": 10.28509735878157,
+      "binomial_negativa": 26.244572492457106,
+      "combinacion_bates_granger": 7.8393038176814915
+    },
+    "mejora_ml_vs_persistencia": 0.33483722596228305,
+    "mejora_ml_vs_binomial_negativa": 0.7393265258033304,
+    "mejora_combinacion_vs_persistencia": 0.23779974615522947,
+    "ic95_bootstrap_mejora_ml": [
+      0.19173898622241997,
+      0.4737050999707732
+    ],
+    "ic95_bootstrap_mejora_combinacion": [
+      0.14899727348217123,
+      0.32615499948058646
+    ],
+    "diebold_mariano_ml_vs_persistencia": {
+      "estadistico": -3.7514711066133546,
+      "p_valor": 0.00018422255615589293,
+      "n_semanas": 1197
+    },
+    "diebold_mariano_combinacion_vs_persistencia": {
+      "estadistico": -4.103572233774443,
+      "p_valor": 4.343897569440455e-05,
+      "n_semanas": 1197
+    },
+    "peso_medio_del_modelo": 0.5269343721437124,
+    "brier": 0.04139734241017211,
+    "brier_skill_score": 0.4219412194187432,
+    "confiabilidad": [
+      {
+        "bin": "(-0.001, 0.05]",
+        "prob_media": 0.003,
+        "frecuencia_real": 0.022,
+        "n": 70436
+      },
+      {
+        "bin": "(0.05, 0.1]",
+        "prob_media": 0.071,
+        "frecuencia_real": 0.301,
+        "n": 1689
+      },
+      {
+        "bin": "(0.1, 0.2]",
+        "prob_media": 0.145,
+        "frecuencia_real": 0.44,
+        "n": 1390
+      },
+      {
+        "bin": "(0.2, 0.35]",
+        "prob_media": 0.267,
+        "frecuencia_real": 0.558,
+        "n": 1084
+      },
+      {
+        "bin": "(0.35, 0.5]",
+        "prob_media": 0.418,
+        "frecuencia_real": 0.683,
+        "n": 734
+      },
+      {
+        "bin": "(0.5, 0.7]",
+        "prob_media": 0.599,
+        "frecuencia_real": 0.814,
+        "n": 727
+      },
+      {
+        "bin": "(0.7, 1.0]",
+        "prob_media": 0.89,
+        "frecuencia_real": 0.951,
+        "n": 1745
+      }
+    ]
+  },
+  "validacion_2026": {
+    "periodo": "2026 (datos reales CDC, fuera de muestra)",
+    "mae": {
+      "modelo_ml": 20.689932575868927,
+      "persistencia": 16.51083916083916,
+      "binomial_negativa": 35.463931144709825,
+      "combinacion_bates_granger": 17.21184514350083
+    },
+    "mejora_ml_vs_persistencia": -0.25311211467324135,
+    "mejora_ml_vs_binomial_negativa": 0.4165922415243789,
+    "mejora_combinacion_vs_persistencia": -0.04245732005701641,
+    "ic95_bootstrap_mejora_ml": [
+      -0.5065860281044559,
+      -0.06734893958359495
+    ],
+    "ic95_bootstrap_mejora_combinacion": [
+      -0.09427639945360558,
+      0.059887660812418086
+    ],
+    "diebold_mariano_ml_vs_persistencia": {
+      "estadistico": 2.6790913230679902,
+      "p_valor": 0.01041761437838708,
+      "n_semanas": 44
+    },
+    "diebold_mariano_combinacion_vs_persistencia": {
+      "estadistico": 1.30695030367255,
+      "p_valor": 0.19817603596003328,
+      "n_semanas": 44
+    },
+    "peso_medio_del_modelo": 0.4982582364110677,
+    "brier": 0.08758024353871857,
+    "brier_skill_score": 0.47299129852859645,
+    "confiabilidad": [
+      {
+        "bin": "(-0.001, 0.05]",
+        "prob_media": 0.008,
+        "frecuencia_real": 0.037,
+        "n": 1982
+      },
+      {
+        "bin": "(0.05, 0.1]",
+        "prob_media": 0.07,
+        "frecuencia_real": 0.153,
+        "n": 124
+      },
+      {
+        "bin": "(0.1, 0.2]",
+        "prob_media": 0.148,
+        "frecuencia_real": 0.308,
+        "n": 104
+      },
+      {
+        "bin": "(0.2, 0.35]",
+        "prob_media": 0.284,
+        "frecuencia_real": 0.525,
+        "n": 122
+      },
+      {
+        "bin": "(0.35, 0.5]",
+        "prob_media": 0.425,
+        "frecuencia_real": 0.615,
+        "n": 135
+      },
+      {
+        "bin": "(0.5, 0.7]",
+        "prob_media": 0.607,
+        "frecuencia_real": 0.82,
+        "n": 239
+      },
+      {
+        "bin": "(0.7, 1.0]",
+        "prob_media": 0.835,
+        "frecuencia_real": 0.87,
+        "n": 154
+      }
+    ]
+  },
+  "pronostico_hoy_combinado": {
+    "fecha_origen": "2026-12-06",
+    "casos_region_modelo": 5704,
+    "casos_region_combinacion": 8048,
+    "casos_region_binomial_negativa": 32398
+  }
+}
