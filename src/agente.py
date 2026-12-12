@@ -50,12 +50,13 @@ def _cliente():
     return Client(host=OLLAMA_HOST)
 
 
-def _chat(mensajes, formato=None) -> str:
+def _chat(mensajes, formato=None, largo: int | None = None) -> str:
     cliente = _cliente()
     # keep_alive: Gemma se queda cargado en memoria 30 minutos (la primera carga tarda).
     # num_predict: limita el largo de la respuesta para que sea rápida en la demo.
     kwargs = dict(model=GEMMA_MODEL, messages=mensajes, format=formato, keep_alive="30m",
-                  options={"temperature": 0.2, "num_predict": 200 if formato else 450})
+                  options={"temperature": 0.2,
+                           "num_predict": largo or (200 if formato else 450)})
     try:
         try:
             # Gemma 4 "piensa" antes de responder: lo apagamos para que sea más
