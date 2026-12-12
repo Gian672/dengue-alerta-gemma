@@ -48,6 +48,32 @@ Todo se evaluó con un **backtest walk-forward con purga, 2003–2025**: para pr
 ![Backtest](docs/backtest.png)
 
 
+
+## 🆕 Prueba con datos reales de 2026
+
+Tomamos los casos de 2026 por distrito y semana que publica el CDC-MINSA (sala situacional diaria, Piura: **25,125 casos** al 11/12/2026, `data/raw/casos_2026_piura_sala_diaria.csv`) y evaluamos el modelo **entrenado solo hasta 2025** (`python -m src.validacion_2026`).
+
+| Resultado 2026 (fuera de muestra) | Valor |
+|---|---|
+| Distritos con brote que recibieron alerta | **34 de 44** |
+| Distritos alertados sin brote | **0** |
+| Precisión / recall de las alertas | 73% / 79% |
+| AUC de la probabilidad de brote | 0.93 |
+| Anticipación (19 distritos alertados antes del inicio) | mediana **7 semanas** |
+| Conteo de casos vs. persistencia | **peor (−25%)**: el brote de fin de año fue atípico y no hay clima NASA 2026 |
+
+**Pronóstico de hoy (desde SE 49-2026):** ≈ 5,700 casos en las próximas 4 semanas (rango 80%: 2,400–11,600), 43 distritos en alerta.
+
+## 📐 Métodos estadísticos adicionales (`python -m src.estadistica`)
+
+- **Prueba de Diebold-Mariano** (varianza HAC): en 2003–2025 la mejora frente a la persistencia es significativa (p < 0.001); en 2026 la persistencia gana (p = 0.01).
+- **Bootstrap por bloques**: IC 95% de la mejora 2003–2025 = 19% a 47%.
+- **Combinación de Bates-Granger** (pondera modelo y persistencia por su error reciente): mejora 24% en 2003–2025 y empata con la persistencia en 2026; es la opción más robusta ante años atípicos.
+- **GLM binomial negativa** como benchmark clásico de conteos: el modelo ML lo supera en 74% (2003–2025).
+- **Brier skill score** de la probabilidad de brote: 0.42 (2003–2025) y 0.47 (2026). El diagrama de confiabilidad muestra que el modelo **subestima** la probabilidad, por eso el umbral de 20% ya actúa como alerta temprana.
+
+Costos y financiamiento: ver [docs/FINANCIAMIENTO.md](docs/FINANCIAMIENTO.md).
+
 > **Auditoría (12/12/2026).** Corregimos tres fugas de información futura: la "lluvia normal" ahora usa solo años anteriores, los índices de El Niño (ONI, ICEN, E, C) se usan con ~9 semanas de rezago de publicación, y el pronóstico actual respeta el retraso de notificación igual que el backtest. Las cifras de esta página ya son las del modelo corregido; los resultados previos están en `data/processed/_respaldo_antes_correcciones/`.
 
 ### La prueba de fuego: el brote récord de 2023
