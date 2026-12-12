@@ -7,21 +7,21 @@
         "cobertura": 0.873,
         "ancho_mediano": 0.0,
         "ancho_relativo_mediano": 0.0,
-        "interval_score": 51.9
+        "interval_score": 51.5
       },
       "Vigía Dengue calibrado (p10-p90)": {
         "n": 60840,
         "cobertura": 0.9,
         "ancho_mediano": 0.0,
         "ancho_relativo_mediano": 0.0,
-        "interval_score": 47.8
+        "interval_score": 48.0
       },
       "Vigía Dengue calibrado 50% (p25-p75)": {
         "n": 60840,
-        "cobertura": 0.811,
+        "cobertura": 0.812,
         "ancho_mediano": 0.0,
         "ancho_relativo_mediano": 0.0,
-        "interval_score": 29.3
+        "interval_score": 29.4
       },
       "Ingenuo: persistencia + error histórico": {
         "n": 60840,
@@ -41,67 +41,67 @@
     "semanas_con_10+_casos": {
       "Vigía Dengue original (p10-p90)": {
         "n": 6313,
-        "cobertura": 0.6,
-        "ancho_mediano": 55.6,
-        "ancho_relativo_mediano": 1.95,
-        "interval_score": 466.2
+        "cobertura": 0.608,
+        "ancho_mediano": 56.8,
+        "ancho_relativo_mediano": 2.06,
+        "interval_score": 461.2
       },
       "Vigía Dengue calibrado (p10-p90)": {
         "n": 6313,
-        "cobertura": 0.741,
-        "ancho_mediano": 89.2,
-        "ancho_relativo_mediano": 2.96,
-        "interval_score": 419.1
+        "cobertura": 0.748,
+        "ancho_mediano": 91.6,
+        "ancho_relativo_mediano": 3.13,
+        "interval_score": 419.8
       },
       "Vigía Dengue calibrado 50% (p25-p75)": {
         "n": 6313,
-        "cobertura": 0.47,
-        "ancho_mediano": 40.8,
-        "ancho_relativo_mediano": 1.4,
-        "interval_score": 261.6
+        "cobertura": 0.479,
+        "ancho_mediano": 40.6,
+        "ancho_relativo_mediano": 1.44,
+        "interval_score": 262.2
       },
       "Ingenuo: persistencia + error histórico": {
         "n": 6313,
         "cobertura": 0.712,
         "ancho_mediano": 102.2,
-        "ancho_relativo_mediano": 3.68,
+        "ancho_relativo_mediano": 3.74,
         "interval_score": 596.3
       },
       "Ingenuo: climatología del distrito": {
         "n": 6313,
         "cobertura": 0.222,
         "ancho_mediano": 11.2,
-        "ancho_relativo_mediano": 0.39,
+        "ancho_relativo_mediano": 0.4,
         "interval_score": 1078.1
       }
     },
     "2023_semanas_con_10+_casos": {
       "Vigía Dengue original (p10-p90)": {
         "n": 1472,
-        "cobertura": 0.582,
-        "ancho_mediano": 54.2,
-        "ancho_relativo_mediano": 1.67,
-        "interval_score": 665.8
+        "cobertura": 0.592,
+        "ancho_mediano": 54.0,
+        "ancho_relativo_mediano": 1.78,
+        "interval_score": 665.7
       },
       "Vigía Dengue calibrado (p10-p90)": {
         "n": 1472,
-        "cobertura": 0.738,
-        "ancho_mediano": 82.5,
-        "ancho_relativo_mediano": 2.46,
-        "interval_score": 539.2
+        "cobertura": 0.745,
+        "ancho_mediano": 79.9,
+        "ancho_relativo_mediano": 2.56,
+        "interval_score": 547.0
       },
       "Vigía Dengue calibrado 50% (p25-p75)": {
         "n": 1472,
-        "cobertura": 0.444,
-        "ancho_mediano": 37.8,
-        "ancho_relativo_mediano": 1.18,
-        "interval_score": 368.0
+        "cobertura": 0.432,
+        "ancho_mediano": 35.2,
+        "ancho_relativo_mediano": 1.19,
+        "interval_score": 369.2
       },
       "Ingenuo: persistencia + error histórico": {
         "n": 1472,
         "cobertura": 0.749,
         "ancho_mediano": 174.8,
-        "ancho_relativo_mediano": 4.94,
+        "ancho_relativo_mediano": 4.87,
         "interval_score": 896.0
       },
       "Ingenuo: climatología del distrito": {
@@ -119,20 +119,20 @@
       "ajuste_log_50": 0.0
     },
     "1-4": {
-      "ajuste_log_80": 0.169,
-      "ajuste_log_50": 0.129
+      "ajuste_log_80": 0.165,
+      "ajuste_log_50": 0.152
     },
     "5-19": {
-      "ajuste_log_80": 0.217,
-      "ajuste_log_50": 0.096
+      "ajuste_log_80": 0.203,
+      "ajuste_log_50": 0.095
     },
     "20-99": {
-      "ajuste_log_80": 0.266,
-      "ajuste_log_50": 0.159
+      "ajuste_log_80": 0.254,
+      "ajuste_log_50": 0.147
     },
     "100+": {
-      "ajuste_log_80": 0.286,
-      "ajuste_log_50": 0.134
+      "ajuste_log_80": 0.24,
+      "ajuste_log_50": 0.119
     }
   }
 }

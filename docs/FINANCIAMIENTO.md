@@ -19,8 +19,10 @@ Cálculos con cifras públicas. Lo marcado como **supuesto** es nuestro y se pue
 | Escenario | Casos | Costo económico (≈ S/ 933 por caso) | Hospitalizaciones esperadas |
 |---|---|---|---|
 | Piura 2026 (hasta SE 49, CDC) | 25,125 | **≈ S/ 23.4 millones** | ≈ 3,180 |
-| Próximas 4 semanas, mediana del modelo | 5,704 | ≈ S/ 5.3 millones | ≈ 720 |
-| Próximas 4 semanas, rango 80% | 2,373 – 11,595 | S/ 2.2 – 10.8 millones | 300 – 1,470 |
+| Próximas 4 semanas, mediana del modelo | 5,875 | ≈ S/ 5.5 millones | ≈ 740 |
+| Próximas 4 semanas, rango 80% | 2,574 – 11,590 | S/ 2.4 – 10.8 millones | 330 – 1,470 |
+
+La proyección corresponde al modelo congelado en 2025 sin clima de 2026 (`reports/validacion_2026.json`, SE 49). Las hospitalizaciones se aproximan sumando las tasas de alarma y gravedad sin redondear de `reports/tasas_severidad.json` y redondeando el resultado a decenas.
 
 Para comparar: el presupuesto del Minsa para dengue en Piura fue de S/ 8.8 M (2024), S/ 5.1 M (2025) y S/ 7.8 M (2026).
 
@@ -41,7 +43,7 @@ El software es libre (Apache 2.0) y Gemma corre sin internet: no hay costo de AP
 - **Punto de equilibrio:** el sistema se paga si ayuda a evitar **68 casos al año**, es decir **0.27%** de los casos de Piura 2026.
 - Si la alerta temprana permite reubicar brigadas y evitar el **1%** de los casos de un año como 2026: ≈ S/ 234 mil ahorrados, **3.7 veces** el costo.
 - Con un **5%** evitado: ≈ S/ 1.2 millones, **18 veces**. Con un **10%**: ≈ S/ 2.3 millones, **37 veces**.
-- **Supuesto clave:** el porcentaje de casos evitados depende de que las brigadas lleguen a tiempo. En 2026 el modelo alertó 34 de los 44 distritos con brote y 19 de ellos con una mediana de 7 semanas de anticipación (`reports/validacion_2026.json`).
+- **Tiempo para intervenir.** En la validación de 2026, 34 de los 44 distritos con brote recibieron alguna alerta. Solo en **15 de 44** hubo un aviso cuyas cuatro semanas pronosticadas incluían el inicio del primer brote. La mediana de **4 semanas** corresponde a esos 15 distritos. En los otros 29 no se acreditó ese margen de intervención. Los casos evitados y el ahorro son supuestos del escenario. La validación no mide el despliegue de brigadas ni su efecto ([reporte](../reports/validacion_2026.json)).
 
 ## 5. Dónde financiarlo
 

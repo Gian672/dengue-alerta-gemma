@@ -108,7 +108,7 @@ def main():
         "distritos_con_brote": int((por_d["b"] == 1).sum()),
         "distritos_con_brote_alertados": int(((por_d["b"] == 1) & (por_d["a"] == 1)).sum()),
         "distritos_alertados_sin_brote": int(((por_d["b"] != 1) & (por_d["a"] == 1)).sum()),
-        "anticipacion": modelo._anticipacion(pred.assign(anio=2026), 2026),
+        "anticipacion": modelo._anticipacion(pred, 2026, casos=p26),
         "region": {
             "mae_modelo": float(np.mean(np.abs(reg["y"] - reg["q50"]))),
             "mae_persistencia": float(np.mean(np.abs(reg["y"] - reg["bench_persistencia"]))),

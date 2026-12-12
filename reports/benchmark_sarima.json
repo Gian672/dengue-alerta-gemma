@@ -12,16 +12,16 @@
     2024
   ],
   "mae": {
-    "modelo_ml": 121.34608427598656,
-    "modelo_ml_suma_medianas": 120.97556864131555,
+    "modelo_ml": 122.42663428662792,
+    "modelo_ml_suma_medianas": 121.16069122422935,
     "persistencia": 203.22596153846155,
-    "sarima": 132.4489096186335,
-    "sarimax": 133.13145703269745
+    "sarima": 132.4488327263477,
+    "sarimax": 133.12734944872525
   },
-  "mejora_vs_sarima": 0.08382723100262468,
-  "mejora_vs_sarima_con_mediana": 0.08662465406739628,
-  "mejora_vs_sarimax": 0.08852432790408338,
-  "mejora_vs_sarimax_con_mediana": 0.09130740894991018,
+  "mejora_vs_sarima": 0.07566845425075674,
+  "mejora_vs_sarima_con_mediana": 0.08522643250047168,
+  "mejora_vs_sarimax": 0.08037954039052497,
+  "mejora_vs_sarimax_con_mediana": 0.0898888040214827,
   "especificacion": {
     "sarima": "ARIMA(1,0,1) + Fourier K=2 (estacionalidad anual) sobre log(1+casos)",
     "sarimax": "SARIMA + lluvia 4 semanas e ICEN, ambos rezagados (conocidos al pronosticar)"

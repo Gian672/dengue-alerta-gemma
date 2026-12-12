@@ -29,7 +29,7 @@ El proyecto es un **sistema de pronóstico y decisión bajo incertidumbre**. Su 
 - **Variable objetivo:** suma de casos (confirmados + probables) de las **próximas 4 semanas**.
 - **Salida:** tres cuantiles (10%, 50%, 90%) y la **probabilidad de brote**.
 
-**Cómo interpretarlo:** *"En Chulucanas, lo más probable son 496 casos; con 80% de confianza, entre 220 y 840"*. El rango no es un adorno: dice cuánta incertidumbre hay. Un rango ancho significa "el modelo no está seguro", y eso también es información útil para decidir.
+**Cómo interpretarlo:** *"En Chulucanas, la mediana es de 393 casos, con un rango del 80% entre 125 y 938 (replay del 05/03/2023)"*. El rango no es un adorno: dice cuánta incertidumbre hay. Un rango ancho significa "el modelo no está seguro", y eso también es información útil para decidir.
 
 ---
 
@@ -44,7 +44,7 @@ El proyecto es un **sistema de pronóstico y decisión bajo incertidumbre**. Su 
 | **El Niño** | **ICEN** (costero), **ONI** (Pacífico central), **índices E y C** del IGP, con rezago de ~2 meses | El Niño no es estacional: aparece cada 2 a 7 años. Entra como **variable exógena** |
 | **Tamaño** | logaritmo de la población | Normaliza la escala del distrito |
 
-**Regla de oro (sin mirar el futuro):** en la semana t solo se usa información que realmente existiría en t. Los casos llegan con **una semana de retraso** de notificación, y el clima entra rezagado.
+**Regla de oro (sin mirar el futuro):** en la semana t solo se usa información que realmente existiría en t. Los casos llegan con **una semana de retraso** de notificación. Las ventanas de clima local incluyen la semana t y los índices de El Niño entran con rezago.
 
 **Por qué los rezagos tienen sentido biológico:** el zancudo necesita 1–2 semanas para desarrollarse y el virus otras 1–2 de incubación. El clima de hoy explica los casos de dentro de 3 a 6 semanas, y eso es lo que permite anticipar.
 
@@ -69,7 +69,7 @@ Si q = 0.9, quedarse corto cuesta 9 veces más que pasarse, así que el modelo a
 
 El pronóstico final es el **promedio** de ambos. Como el modelo de crecimiento trabaja con una transformación monótona, sus cuantiles se convierten de vuelta a casos sin perder validez.
 
-**Resultado:** el ensamble tuvo el menor error de las tres versiones probadas (error medio de 6.91 casos por distrito, frente a 7.02 del modelo de nivel y 7.51 del de crecimiento).
+**Resultado:** el ensamble tuvo el menor error de las tres versiones probadas (error medio de 6.86 casos por distrito, frente a 6.96 del modelo de nivel y 7.38 del de crecimiento). Ver `reports/ensamble.json`.
 
 ---
 
@@ -79,7 +79,7 @@ El pronóstico final es el **promedio** de ambos. Como el modelo de crecimiento 
 2. **Purga:** la etiqueta de la semana t usa casos hasta t+4, así que se eliminan del entrenamiento las semanas que "miran" dentro del año evaluado (técnica descrita por López de Prado para backtests).
 3. **Retraso de notificación:** ver la sección 2.
 
-**La prueba de fuego, el replay del 5 de marzo de 2023:** con datos solo hasta 2022, el modelo pronosticó unos 2,600 casos (escenario pesimista con el rango calibrado: ≈ 7,200; sin calibrar: ≈ 5,100–5,400). Hubo **4,831**, dentro del rango calibrado. De los 28 distritos que tuvieron brote, **18–19 fueron alertados** (varía levemente entre corridas). Antes de la auditoría daba 3,311 casos y 24 alertados porque el modelo veía el ICEN de marzo de 2023 antes de que se publicara.
+**Replay del 5 de marzo de 2023.** El modelo entrenado hasta 2022 pronosticó 2,587 casos. El p90 pasó de 5,353 a 7,247 con la calibración. Hubo **4,831** casos y se alertó a **18 de los 28** distritos con brote (`reports/replay_2023.json`).
 
 ### 4b. Calibración del rango y "¿no es muy ancho?"
 
@@ -89,16 +89,16 @@ El pronóstico final es el **promedio** de ambos. Como el modelo de crecimiento 
 
 **Cómo se evalúa que el rango no sea "de 1 a un millón":** con el **interval score** (Gneiting y Raftery, 2007), que suma el ancho y castiga con 2/α cada caso fuera del rango. Semanas con ≥10 casos, 2008–2025 (n = 6,313 distrito-semanas):
 
-| Método (rango 80%) | Cobertura real | Ancho (× la mediana) | Interval score |
+| Método (rango 80%) | Cobertura real | Mediana de [ancho / (p50 + 1)] | Interval score |
 |---|---|---|---|
-| Vigía Dengue original | 61% | 2.06 | 473 |
-| **Vigía Dengue calibrado** | **74%** | 2.98 | **446** |
-| Ingenuo: persistencia + error histórico | 71% | 3.65 | 596 |
-| Ingenuo: climatología del distrito | 22% | 0.38 | 1,078 |
+| Vigía Dengue original | 61% | 2.06 | 461.2 |
+| **Vigía Dengue calibrado** | **75%** | 3.13 | **419.8** |
+| Ingenuo: persistencia + error histórico | 71% | 3.74 | 596.3 |
+| Ingenuo: climatología del distrito | 22% | 0.40 | 1,078.1 |
 
-El rango del 50% calibrado cubre 46% (meta 50%) y mide 1.35 veces la mediana.
+El rango del 50% calibrado cubre 48% (meta 50%) y su ancho relativo mediano es 1.44.
 
-**Interpretación:** el rango es más angosto que el ingenuo con una cobertura parecida, y con mejor puntaje. La climatología muestra la trampa contraria: un rango angosto que casi nunca acierta saca el peor puntaje. La calibración ensancha un poco el rango, pero lo hace **confiable**: en el replay de marzo de 2023, los 10 distritos con más casos quedaron dentro de su rango del 80%.
+**Interpretación.** El rango calibrado es más estrecho que el de persistencia y cubre más observaciones, aunque queda por debajo de la meta del 80%. En el replay, la calibración elevó la cobertura de 5 a 9 de los 10 distritos con más casos.
 
 **Lo que no se hizo y por qué:** calcular el rango directamente para el total del departamento lo volvía mucho más ancho (las colas de los brotes son pesadas), así que el total se sigue mostrando como suma de los distritos, que es un techo prudente.
 
@@ -114,14 +114,14 @@ $$\text{mejora} = 1 - \frac{\text{error del modelo}}{\text{error del benchmark}}
 |---|---|---|
 | Persistencia | "las próximas 4 semanas serán como las últimas 4" | **33%** |
 | Estacional | "será como el mismo periodo del año pasado" | **63%** |
-| **SARIMA** | econometría clásica, solo con el historial de casos | **8%** |
-| **SARIMAX** | SARIMA + lluvia + ICEN, de forma lineal | **9%** |
+| **SARIMA** | econometría clásica, solo con el historial de casos | **7.6%** |
+| **SARIMAX** | SARIMA + lluvia + ICEN, de forma lineal | **8.0%** |
 
 *(SARIMA y SARIMAX: a nivel provincia, en los años con brote: 2010, 2015–2017, 2021–2024.)*
 
 **Especificación del SARIMA:** con datos semanales el período estacional es 52, y un SARIMA con s = 52 es muy lento e inestable de estimar. Se usó la alternativa estándar de la literatura (regresión armónica dinámica, Hyndman y Athanasopoulos): **ARIMA(1,0,1) + términos de Fourier (K = 2)** sobre $\log(1+\text{casos})$. El SARIMAX agrega lluvia e ICEN rezagados.
 
-**Interpretación clave:** el SARIMAX con clima **no mejoró** frente al SARIMA sin clima, pero el modelo de machine learning **sí** mejoró al agregar el clima. La lectura es que **el efecto del clima no es lineal**: la lluvia en invierno casi no importa, el calor sin agua tampoco, pero lluvia + calor + El Niño en verano se **potencian**. Un modelo lineal suma efectos; los árboles capturan esas combinaciones.
+La comparación provincial usa los cuantiles calibrados para aproximar la media. Para aislar el aporte conjunto del clima y los índices de El Niño al modelo distrital, se repite el entrenamiento sin estas variables (sección 6).
 
 ---
 
@@ -131,12 +131,13 @@ Se corrió el mismo backtest **sin** variables de clima ni El Niño, y **con** e
 
 | | Sin clima | Con clima + El Niño |
 |---|---|---|
-| Error medio por distrito | 7.40 | **6.91** (−6.6%) |
-| Mejora frente a la persistencia | 28% | **33%** |
-| Precisión de las alertas | 70% | **78%** |
-| Brotes detectados (recall) | **68%** | 58% |
+| Error medio por distrito | 7.26 | **6.86** (−5.6%) |
+| Mejora frente a la persistencia | 29% | **33%** |
+| Precisión de las alertas | 69.4% | **77.5%** |
+| Brotes detectados (recall) | **67.4%** | 57.1% |
+| AUC de detección | **0.952** | 0.948 |
 
-**Interpretación:** el clima hace al modelo **más preciso y con menos falsas alarmas**, pero **más conservador**: alerta menos. Es un *trade-off*, no una mejora gratis. Se puede mover bajando el umbral de alerta.
+En `reports/ablacion.json`, el clima y los índices reducen el MAE un 5.6%. Al umbral del 20%, sube la precisión y baja el recall. El AUC también disminuye ligeramente.
 
 **Sobre el ICEN:** en febrero–marzo de 2017 el ICEN marcaba +1.3 mientras el ONI estaba en 0. El Niño **Costero** de 2017 era invisible para el índice del Pacífico central. Para el norte del Perú, el ICEN es el índice relevante.
 
@@ -144,19 +145,19 @@ Se corrió el mismo backtest **sin** variables de clima ni El Niño, y **con** e
 
 ## 7. Importancia de variables: ¿qué explica las alertas?
 
-Se midió con **importancia por permutación**: se desordena una variable y se ve cuánto empeora la detección de brotes (AUC) en 2023, con el modelo entrenado hasta 2022.
+Se midió con **importancia por permutación**: se desordena una variable y se ve cuánto empeora la detección de brotes (AUC) en 2023, con el modelo entrenado hasta 2022. Se promedian cinco permutaciones por variable (semilla 0), se descartan las caídas negativas y se suman las positivas por grupo como porcentaje del total.
 
 | Grupo de variables | Peso en la detección de brotes (2023) |
 |---|---|
-| Casos recientes (contagio) | **78.7%** |
-| Temperatura y humedad | **12.1%** |
-| Época del año (Fourier) | 7.7% |
-| El Niño (ICEN, ONI, E, C) | 1.0% |
-| Lluvia | 0.6% |
+| Casos recientes (contagio) | **74.5%** |
+| Temperatura y humedad | **11.1%** |
+| Época del año (Fourier) | 6.3% |
+| El Niño (ICEN, ONI, E, C) | 4.5% |
+| Lluvia | 3.5% |
 
 **Cómo interpretarlo, con cuidado:**
-1. **La dinámica de contagio domina.** Lo que más anticipa un brote es que los casos ya empiecen a subir: el modelo detecta la **aceleración temprana**, antes de que sea evidente.
-2. **La temperatura pesa más que El Niño, pero no son independientes.** Durante un Niño Costero el mar caliente eleva la temperatura en la costa. La importancia por permutación **reparte el crédito entre variables correlacionadas**, así que parte del efecto de El Niño aparece como "temperatura". La ablación (sección 6), que quita todo el clima a la vez, es la medida más limpia de su aporte conjunto.
+1. **Los casos recientes dominan.** La mayor caída del AUC se observa al desordenar el último recuento disponible.
+2. **Temperatura y humedad juntas pesan más que los índices de El Niño.** La correlación entre variables puede alterar los pesos individuales. La ablación de la sección 6 evalúa el aporte conjunto del clima y los índices.
 3. **Esto mide capacidad predictiva, no causalidad.** Que una variable ayude a pronosticar no prueba que *cause* los brotes. Para conclusiones causales haría falta otro diseño (por ejemplo, un estudio con variación exógena).
 
 Archivo: `reports/importancia_variables.json`.
@@ -164,6 +165,10 @@ Archivo: `reports/importancia_variables.json`.
 ---
 
 ## 8. Probabilidad de brote y umbral de alerta
+
+**Anticipación.** Por distrito tomamos la primera semana de emisión S del año cuya suma real de S+1 a S+4 supera el umbral. El inicio B es la primera semana con casos dentro de esa ventana, que puede empezar con ceros. Una alerta emitida en t cuenta si t+1 ≤ B ≤ t+4, es decir, desde B−4 hasta B−1 inclusive. Usamos la primera alerta válida del año y calculamos B−t. La mediana incluye solo los distritos con aviso a tiempo.
+
+En 2023 hubo aviso a tiempo en **4 de 49** distritos con clima y **18 de 49** sin clima (mediana de 3 semanas en ambos). En la validación de 2026 fueron **15 de 44** (mediana de 4 semanas).
 
 - Un distrito está **en brote** si sus casos de las próximas 4 semanas superan el percentil 90 de su propia historia (calculado solo con datos de entrenamiento).
 - Un clasificador estima **P(brote)**.
@@ -173,7 +178,7 @@ $$p \cdot C_{\text{brote no alertado}} > (1-p)\cdot C_{\text{falsa alarma}} \;\R
 
 Con el supuesto de que no alertar un brote cuesta 4 veces más que una falsa alarma, **p\* = 0.20**.
 
-**Resultados:** AUC de **0.95** (ordena muy bien los distritos por riesgo), precisión de **78%** (22 falsas alarmas de cada 100 alertas).
+**Resultados:** AUC de **0.95** (ordena muy bien los distritos por riesgo), precisión de **77.5%** (22.5 falsas alarmas de cada 100 alertas).
 
 **Interpretación:** el umbral es una **decisión de política, no un dato técnico**. Si la DIRESA considera que las falsas alarmas le cuestan mucho, el umbral sube; si prefiere no perderse ningún brote, baja.
 
@@ -202,8 +207,8 @@ Desde 2012 se usa la clasificación de la OMS de 2009 (con o sin signos de alarm
 
 ## 10. Limitaciones
 
-- **2017 sigue subestimado** (unos 7,400 casos pronosticados frente a casi 19,000 reales en 4 semanas): fue un Niño Costero rápido y sin precedentes en los datos.
-- Con el clima, el modelo **alerta menos** (recall de 58%).
+- **2017 sigue subestimado** (6,580 casos pronosticados el 09/04 frente a 18,939 reales en las 4 semanas siguientes, según `reports/pico_2017.json`): fue un Niño Costero rápido y sin precedentes en los datos.
+- Con el clima, el modelo **alerta menos** (recall de 57.1%).
 - La comparación con SARIMA se hizo a nivel provincia, sumando la media aproximada de los distritos (regla de Swanson: 0.3·p10 + 0.4·p50 + 0.3·p90).
 - Los días de estancia, el factor pico y la eficacia de las brigadas son **supuestos**.
 - El archivo histórico abierto del CDC llega hasta 2025.
@@ -214,10 +219,10 @@ Desde 2012 se usa la clasificación de la OMS de 2009 (con o sin signos de alarm
 
 **Sí:**
 - "Validado fuera de muestra con un backtest walk-forward de 23 años."
-- "Con datos solo hasta 2022, habría alertado 24 de los 28 distritos que tuvieron brote el 5 de marzo de 2023."
-- "Le gana en 9% al SARIMA, el método econométrico clásico."
-- "El efecto del clima es no lineal: un modelo lineal no lo captura."
-- "Nuestro rango no es 'de 1 a un millón': lo medimos con interval score y es 25% mejor que el intervalo ingenuo de persistencia; el rango calibrado mide 3.0 veces la mediana, frente a 3.7 del ingenuo, y cubre más."
+- "Con el modelo entrenado hasta 2022, habría alertado 18 de los 28 distritos que tuvieron brote el 5 de marzo de 2023."
+- "En los años con brote, el MAE provincial es un 7.6% menor que el de SARIMA."
+- "El clima y los índices de El Niño reducen el error de conteo y mejoran la precisión, aunque se detectan menos brotes."
+- "En semanas con al menos 10 casos, el interval score calibrado es 29.6% menor que el de persistencia. El ancho relativo es 3.13 frente a 3.74 y la cobertura es mayor."
 
 **No:**
 - Mostrar resultados dentro de muestra como si fueran predicción.

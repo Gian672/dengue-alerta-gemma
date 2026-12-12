@@ -108,7 +108,8 @@ Todos son **abiertos**. Los archivos pesados no se suben a GitHub (están en `.g
 | `src/modelo.py` | Entrena el **ensamble de cuantiles** (p10, p50, p90; modelos "nivel" y "crecimiento") con `HistGradientBoosting` de scikit-learn y un **clasificador de brote**; hace el **backtest walk-forward con purga** año por año; calcula métricas y el pronóstico actual | tabla de modelado | `predicciones_backtest.csv`, `pronostico_actual.csv`, `reports/metricas.json`, `docs/backtest.png` |
 | `src/calibracion.py` | **Calibra el rango** con conformal prediction (solo con años previos), agrega el rango del 50% y compara con intervalos ingenuos usando el interval score | predicciones | las mismas predicciones con el rango calibrado, `reports/calibracion.json`, `docs/intervalos_vs_ingenuos.png` |
 | `src/benchmark_sarima.py` | SARIMA (ARIMA(1,0,1) + Fourier K=2 sobre log(1+casos)) y SARIMAX (más lluvia e ICEN rezagados) por provincia, en años con brote | panel | `reports/benchmark_sarima.json` |
-| `src/ablacion.py` | Compara las métricas con y sin clima | dos `metricas*.json` | `reports/ablacion.json` |
+| `src/ablacion.py` | Con `--regenerar` repite el backtest sin clima y compara métricas | panel y `metricas.json` | `reports/metricas_sin_clima.json`, `reports/ablacion.json` |
+| `src/diagnosticos.py` | Calcula la importancia por permutación, revisa 2017 y 2023 y compara el ensamble con sus componentes | panel y backtest calibrado | `reports/importancia_variables.json`, `reports/pico_2017.json`, `reports/replay_2023.json`, `reports/ensamble.json` |
 | `src/montecarlo.py` | 10,000 escenarios: casos (de los cuantiles) × tasa de hospitalización y UCI (del CDC) × días de estancia → camas en la semana pico y probabilidad de superar la capacidad | pronóstico | dict de resultados; `--calibrar` crea `reports/tasas_severidad.json` |
 | `src/optimizacion.py` | Reparte N brigadas donde evitan más casos (cada brigada evita 15% de los casos restantes: supuesto) | pronóstico | plan de brigadas |
 | `src/herramientas.py` | Las funciones que Gemma puede usar: ranking de riesgo, detalle de distrito, plan de brigadas, recursos hospitalarios, desempeño del modelo; también el modo replay | todo lo anterior | JSON para Gemma |
@@ -124,7 +125,7 @@ Todos son **abiertos**. Los archivos pesados no se suben a GitHub (están en `.g
 ## 5. El modelo explicado en 8 pasos
 
 1. **Qué se pronostica:** la suma de casos de las próximas 4 semanas en cada distrito, como un **rango** (p10, p25, p50, p75, p90), y la **probabilidad de brote** (superar el percentil 90 de la historia del distrito, con mínimo 5 casos).
-2. **Con qué variables:** casos recientes (rezagos y promedios), mismo periodo del año pasado, lluvia, temperatura y humedad rezagadas, El Niño (ICEN, ONI, E, C, con rezagos) y la época del año (términos de Fourier).
+2. **Con qué variables:** casos recientes (rezagos y promedios), mismo periodo del año pasado, lluvia, temperatura y humedad hasta la semana t, El Niño (ICEN, ONI, E, C, con rezagos) y la época del año (términos de Fourier).
 3. **Sin hacer trampa:** cada pronóstico usa solo información disponible en ese momento, respetando el retraso de notificación.
 4. **Ensamble:** se promedian un modelo que aprende el **nivel** de casos y otro que aprende la **tasa de crecimiento**, porque el segundo proyecta mejor brotes récord.
 5. **Backtest walk-forward con purga (2003–2025):** para evaluar cada año, el modelo se entrena solo con años anteriores y se quitan las semanas que "miran" dentro del año evaluado.
@@ -141,15 +142,16 @@ Detalle y fórmulas en [QUANT.md](QUANT.md).
 | Resultado | Valor | Archivo |
 |---|---|---|
 | Mejora del error frente a persistencia / estacional | 33% / 63% | `reports/metricas.json` |
-| Mejora frente a SARIMA / SARIMAX (provincia, años con brote) | 8% / 9% (MAE 121.3 vs. 132.4 y 133.1) | `reports/benchmark_sarima.json` |
+| Mejora frente a SARIMA / SARIMAX (provincia, años con brote) | 7.6% / 8.0% (MAE 122.4 vs. 132.4 y 133.1) | `reports/benchmark_sarima.json` |
 | AUC de detección de brotes | 0.95 | `reports/metricas.json` |
-| Precisión de las alertas | 78% (22 falsas alarmas de cada 100) | `reports/metricas.json` |
-| Brotes detectados (recall) | 56% | `reports/metricas.json` |
-| Replay 05/03/2023: pronóstico vs. real | mediana ≈ 2,600 (2,587–2,663 según la corrida); p90 calibrado ≈ 7,200 (sin calibrar ≈ 5,100–5,400); real 4,831; 18–19 de 28 brotes alertados; top 10 dentro del rango 80% calibrado: 10 de 10 | `data/processed/predicciones_backtest.csv` |
-| Cobertura real del rango 80% en semanas con ≥10 casos | 74% calibrado (61% sin calibrar) | `reports/calibracion.json` |
-| Interval score (menor = mejor), semanas con ≥10 casos | 446 calibrado, 473 original, 596 persistencia ingenua, 1,078 climatología | `reports/calibracion.json` |
-| Aporte del clima (ablación) | error 7.40 → 6.91; precisión 70% → 78%; recall 68% → 58% | `reports/ablacion.json` |
-| Qué explica las alertas en 2023 | casos recientes 78.7%; temperatura y humedad 12.1%; época del año 7.7%; El Niño 1.0%; lluvia 0.6% | `reports/importancia_variables.json` |
+| Precisión de las alertas | 77.5% (22.5 falsas alarmas de cada 100) | `reports/metricas.json` |
+| Brotes detectados (recall) | 57% | `reports/metricas.json` |
+| Replay 05/03/2023 | Mediana 2,587, p90 calibrado 7,247 (original 5,353), real 4,831. Alertas en 18 de 28 distritos con brote. Cobertura del top 10 por casos reales de 9 de 10 (5 sin calibrar). | `reports/replay_2023.json` |
+| Alerta a tiempo (las 4 semanas pronosticadas incluyen el inicio del primer brote) | 2023, 4 de 49 (mediana 3 semanas) · 2026, 15 de 44 (mediana 4 semanas) | [Backtest](../reports/metricas.json) y [validación](../reports/validacion_2026.json) |
+| Cobertura real del rango 80% en semanas con ≥10 casos | 75% calibrado (61% sin calibrar) | `reports/calibracion.json` |
+| Interval score (menor = mejor), semanas con ≥10 casos | 419.8 calibrado, 461.2 original, 596.3 persistencia ingenua, 1,078.1 climatología | `reports/calibracion.json` |
+| Aporte del clima (ablación) | MAE 7.26 → 6.86 (−5.6%), precisión 69.4% → 77.5%, recall 67.4% → 57.1%, AUC 0.952 → 0.948 | `reports/ablacion.json` |
+| Qué explica las alertas en 2023 | casos recientes 74.5%; temperatura y humedad 11.1%; época del año 6.3%; El Niño 4.5%; lluvia 3.5% | `reports/importancia_variables.json` |
 | Tasas de severidad (Piura 2012–2025) | 12.3% con signos de alarma; 0.32% grave | `reports/tasas_severidad.json` |
 | Velocidad de Gemma (respuesta promedio) | e4b 25.8 s; e2b 16.0 s → se usa e4b | `reports/velocidad_gemma.json` |
 
@@ -195,7 +197,9 @@ python -m src.descargar_datos --inicio 2000-01-01 --fin 2025-12-31
 python -m src.pipeline --departamento PIURA
 
 # 3) Extras
-python -m src.benchmark_sarima
+python -m src.benchmark_sarima --anios 2010,2015,2016,2017,2021,2022,2023,2024
+python -m src.validacion_2026
+python -m src.estadistica
 python -m src.montecarlo --calibrar
 python -m src.medir_gemma
 
@@ -206,14 +210,23 @@ python -m streamlit run app/dashboard.py
 python -m src.boletin --replay 2023-03-05
 ```
 
-**Pendiente para que sea 100% reproducible:** la corrida sin clima (`reports/metricas_sin_clima.json`, insumo de la ablación) y la importancia de variables (`reports/importancia_variables.json`) se calcularon con scripts de apoyo durante el desarrollo que todavía no están en el repositorio. Los resultados sí están en `reports/`.
+**Cómo reproducir la ablación y la importancia de variables**
+
+Con el panel y el backtest calibrado de Piura del paso 2, ejecuta desde la raíz del repositorio:
+
+```bash
+python -m src.ablacion --regenerar
+python -m src.diagnosticos --ensamble
+```
+
+El primer comando repite el backtest sin meteorología local ni índices de El Niño, guarda `reports/metricas_sin_clima.json` y lo compara con `reports/metricas.json` en `reports/ablacion.json`. El segundo genera `reports/importancia_variables.json`, `reports/replay_2023.json` y `reports/pico_2017.json`. La opción `--ensamble` añade `reports/ensamble.json` y requiere reentrenar todos los años. Ninguno sobrescribe el backtest.
 
 ---
 
 ## 10. Limitaciones
 
 - El archivo histórico abierto del CDC termina en diciembre de 2025. El pronóstico operativo incorpora los casos de 2026 de la sala situacional del CDC mediante `src.actualizar`. Para la demo se usa el **replay de 2023**.
-- **2017 sigue subestimado** (unos 7,400 casos pronosticados frente a casi 19,000 reales en 4 semanas).
-- A 4 semanas y por distrito, la incertidumbre de un brote es grande: el rango calibrado del 80% mide unas 3 veces la mediana en semanas con brote. Angostarlo de verdad requiere pronosticar a 1–2 semanas o tener casos más recientes.
+- **2017 sigue subestimado** (6,580 casos pronosticados el 09/04 frente a 18,939 reales en las 4 semanas siguientes, según `reports/pico_2017.json`).
+- A 4 semanas y por distrito, la incertidumbre de un brote es grande: el ancho relativo mediano del rango calibrado del 80% es 3.13 en semanas con al menos 10 casos. Angostarlo de verdad requiere pronosticar a 1–2 semanas o tener casos más recientes.
 - La eficacia de las brigadas (15%), los días de estancia y el factor pico del Monte Carlo son **supuestos**.
 - El ICEN usado es la versión en tiempo real del IGP, no el valor oficial.

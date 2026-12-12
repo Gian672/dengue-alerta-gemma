@@ -1,40 +1,40 @@
 {
   "comparacion": {
     "Error medio (MAE, casos por distrito)": {
-      "sin_clima": 7.397,
-      "con_clima": 6.906,
+      "sin_clima": 7.264,
+      "con_clima": 6.859,
       "mejor_si": "menor"
     },
     "Mejora vs. persistencia": {
-      "sin_clima": 0.281,
-      "con_clima": 0.328,
+      "sin_clima": 0.294,
+      "con_clima": 0.333,
       "mejor_si": "mayor"
     },
     "Cobertura intervalo 80%": {
-      "sin_clima": 0.916,
-      "con_clima": 0.893,
+      "sin_clima": 0.9,
+      "con_clima": 0.888,
       "mejor_si": "cerca de 0.80"
     },
     "AUC detección de brotes": {
       "sin_clima": 0.952,
-      "con_clima": 0.949,
+      "con_clima": 0.948,
       "mejor_si": "mayor"
     },
     "Brotes detectados (recall)": {
-      "sin_clima": 0.676,
-      "con_clima": 0.58,
+      "sin_clima": 0.674,
+      "con_clima": 0.571,
       "mejor_si": "mayor"
     },
     "Precisión de las alertas": {
-      "sin_clima": 0.695,
-      "con_clima": 0.776,
+      "sin_clima": 0.694,
+      "con_clima": 0.775,
       "mejor_si": "mayor"
     },
     "Distritos alertados a tiempo (año de mayor brote)": {
-      "sin_clima": "17 de 49",
-      "con_clima": "16 de 49",
+      "sin_clima": "18 de 49",
+      "con_clima": "4 de 49",
       "mejor_si": "mayor"
     }
   },
-  "reduccion_error_pct": 6.6
+  "reduccion_error_pct": 5.6
 }
