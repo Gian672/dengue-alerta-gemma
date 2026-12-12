@@ -1,0 +1,186 @@
+{
+  "semana_base": "2023-03-05",
+  "replay": "2023-03-05",
+  "generado": "2026-12-12 03:27",
+  "regional": {
+    "datos": {
+      "semana_base": "2023-03-05",
+      "distritos_en_alerta_total": 31,
+      "distritos_totales": 65,
+      "umbral_alerta_pct": 20,
+      "distritos_con_mayor_riesgo": [
+        {
+          "distrito": "PIURA",
+          "provincia": "PIURA",
+          "probabilidad_brote_pct": 96,
+          "casos_esperados": 402,
+          "rango_80pct": [
+            100,
+            891
+          ]
+        },
+        {
+          "distrito": "LA HUACA",
+          "provincia": "PAITA",
+          "probabilidad_brote_pct": 96,
+          "casos_esperados": 339,
+          "rango_80pct": [
+            103,
+            560
+          ]
+        },
+        {
+          "distrito": "CHULUCANAS",
+          "provincia": "MORROPON",
+          "probabilidad_brote_pct": 95,
+          "casos_esperados": 496,
+          "rango_80pct": [
+            160,
+            1156
+          ]
+        }
+      ],
+      "plan_brigadas": {
+        "brigadas_disponibles": 15,
+        "casos_evitados_estimados": 831,
+        "reparto": [
+          {
+            "distrito": "CASTILLA",
+            "brigadas": 5
+          },
+          {
+            "distrito": "CHULUCANAS",
+            "brigadas": 5
+          },
+          {
+            "distrito": "PIURA",
+            "brigadas": 3
+          },
+          {
+            "distrito": "LA HUACA",
+            "brigadas": 2
+          }
+        ]
+      },
+      "casos_region_prox_4_semanas": {
+        "escenario_central": 3317,
+        "escenario_pesimista_p90": 8303
+      },
+      "camas_hospital_semana_pico": {
+        "escenario_central": 68,
+        "escenario_pesimista_p90": 193
+      },
+      "camas_uci_semana_pico": {
+        "escenario_central": 3,
+        "escenario_pesimista_p90": 10
+      }
+    },
+    "texto": "**RESUMEN EJECUTIVO - Alerta Dengue**\n\n*   **Alerta:** 31 de 65 distritos están en alerta. Los de mayor riesgo son PIURA (96%), LA HUACA (96%) y CHULUCANAS (95%).\n*   **Acciones:** Se desplegarán brigadas en CASTILLA (5), CHULUCANAS (5), PIURA (3) y LA HUACA (2), estimando evitar 831 casos.\n*   **Proyección Regional:** Se esperan 3,317 casos (escenario central) y hasta 8,303 casos (escenario pesimista p90) en las próximas 4 semanas.\n*   **Capacidad Hospitalaria (Pico):** Se proyectan 68 camas hospitalarias (central) y 193 (pesimista p90); 3 camas UCI (central) y 10 (pesimista p90).\n\n**Recomendación:** Ante el riesgo elevado, es crucial priorizar la eliminación de criaderos y el control larvario.\n\n*Nota: Este es un pronóstico y no una certeza.*",
+    "verificacion": {
+      "cifras_revisadas": 20,
+      "cifras_no_encontradas": [],
+      "ok": true
+    }
+  },
+  "distritos": [
+    {
+      "distrito": "PIURA",
+      "provincia": "PIURA",
+      "datos": {
+        "distrito": "PIURA",
+        "provincia": "PIURA",
+        "probabilidad_brote_pct": 96,
+        "en_alerta": true,
+        "casos_esperados_prox_4_semanas": 402,
+        "rango_80pct": [
+          100,
+          891
+        ],
+        "rango_50pct": [
+          200,
+          591
+        ],
+        "umbral_brote_casos": 96,
+        "casos_ultimas_4_semanas": 185,
+        "casos_4_semanas_previas": 100,
+        "lluvia_ultimas_8_semanas_mm": 83.3,
+        "lluvia_normal_mismas_semanas_mm": 53.9,
+        "temperatura_promedio_4_semanas_c": 28.1,
+        "icen_ultimo": 1.44
+      },
+      "alerta_tecnica": "Estimado jefe de centro de salud:\n\n*   **Riesgo Alto:** 96% de probabilidad de brote en PIURA.\n*   **Proyección:** Se esperan 402 casos en 4 semanas; con 80% de confianza, entre 100 y 891 casos.\n*   **Factores:** Incremento de casos (185 vs 100) y lluvia superior a lo normal (83.3 mm vs 53.9 mm).\n*   **Acciones urgentes:**\n    *   Intensificar eliminación de criaderos.\n    *   Realizar control larvario focalizado.\n    *   Preparar unidades febriles.",
+      "mensaje_comunidad": "¡Vecinos de PIURA! Estamos en alerta por dengue. Por favor, tape y lave todos sus recipientes de agua. Elimine cualquier objeto que acumule agua. Si tiene fiebre con dolor de cabeza fuerte o dolor de barriga, acuda al centro de salud inmediatamente.",
+      "verificacion": {
+        "cifras_revisadas": 10,
+        "cifras_no_encontradas": [],
+        "ok": true
+      }
+    },
+    {
+      "distrito": "LA HUACA",
+      "provincia": "PAITA",
+      "datos": {
+        "distrito": "LA HUACA",
+        "provincia": "PAITA",
+        "probabilidad_brote_pct": 96,
+        "en_alerta": true,
+        "casos_esperados_prox_4_semanas": 339,
+        "rango_80pct": [
+          103,
+          560
+        ],
+        "rango_50pct": [
+          188,
+          427
+        ],
+        "umbral_brote_casos": 5,
+        "casos_ultimas_4_semanas": 206,
+        "casos_4_semanas_previas": 179,
+        "lluvia_ultimas_8_semanas_mm": 83.3,
+        "lluvia_normal_mismas_semanas_mm": 53.9,
+        "temperatura_promedio_4_semanas_c": 28.1,
+        "icen_ultimo": 1.44
+      },
+      "alerta_tecnica": "Alerta Máxima en La Huaca. El pronóstico indica un 96% de probabilidad de brote.\n* Casos esperados: lo más probable son 339; con 80% de confianza, entre 103 y 560.\n* El riesgo se sustenta en el incremento de casos (206 vs 179) y el exceso de lluvia (83.3 mm vs 53.9 mm).\n* Acciones urgentes: 1. Intensificar eliminación de criaderos. 2. Realizar control larvario focalizado. 3. Preparar unidades febriles.",
+      "mensaje_comunidad": "¡Vecinos de La Huaca, cuidado con el dengue! Eviten que se formen charcos. Tape bien todos los recipientes de agua y elimine objetos que acumulen agua. Si tiene fiebre, dolor de cabeza fuerte o dolor de barriga, acuda al centro de salud inmediatamente.",
+      "verificacion": {
+        "cifras_revisadas": 12,
+        "cifras_no_encontradas": [],
+        "ok": true
+      }
+    },
+    {
+      "distrito": "CHULUCANAS",
+      "provincia": "MORROPON",
+      "datos": {
+        "distrito": "CHULUCANAS",
+        "provincia": "MORROPON",
+        "probabilidad_brote_pct": 95,
+        "en_alerta": true,
+        "casos_esperados_prox_4_semanas": 496,
+        "rango_80pct": [
+          160,
+          1156
+        ],
+        "rango_50pct": [
+          283,
+          749
+        ],
+        "umbral_brote_casos": 68,
+        "casos_ultimas_4_semanas": 344,
+        "casos_4_semanas_previas": 279,
+        "lluvia_ultimas_8_semanas_mm": 108.0,
+        "lluvia_normal_mismas_semanas_mm": 90.2,
+        "temperatura_promedio_4_semanas_c": 22.9,
+        "icen_ultimo": 1.44
+      },
+      "alerta_tecnica": "Alerta Máxima en CHULUCANAS. El riesgo de brote es del 95%. \n* Se proyectan 496 casos en 4 semanas; con 80% de confianza, entre 160 y 1156.\n* El incremento de casos (344 vs 279) y la lluvia superior a lo normal (108.0 mm vs 90.2 mm) elevan la amenaza.\n* Acciones urgentes: 1. Eliminación inmediata de criaderos. 2. Control larvario focalizado. 3. Preparar unidades febriles.",
+      "mensaje_comunidad": "Vecinos de CHULUCANAS: ¡Alerta Dengue! Por favor, tape todos los recipientes de agua y elimine cacharros que acumulen agua. Si tiene fiebre, dolor de cabeza fuerte o dolor de barriga, acuda al centro de salud. ¡Protejamos a nuestra comunidad!",
+      "verificacion": {
+        "cifras_revisadas": 13,
+        "cifras_no_encontradas": [],
+        "ok": true
+      }
+    }
+  ]
+}
