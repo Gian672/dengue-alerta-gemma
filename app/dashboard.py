@@ -55,7 +55,8 @@ else:
 
 st.title("🦟 Vigía Dengue")
 st.caption(f"Alerta temprana de dengue por distrito · Pronóstico para las 4 semanas "
-           f"siguientes a {pron['fecha'].max():%d/%m/%Y} · Asistente: Gemma local ({GEMMA_MODEL})")
+           f"siguientes a {pron['fecha'].max():%d/%m/%Y} · Coordinado por un agente Gemma local "
+           f"({GEMMA_MODEL}): los modelos cuantitativos son las herramientas que usa para no inventar cifras")
 
 # --- Modo replay: pronóstico (hecho sin conocer el futuro) vs. realidad
 if "y" in pron.columns:
@@ -115,8 +116,9 @@ c4.metric(f"Anticipación en {ant['anio']}",
           f"{ant['semanas_anticipacion_mediana'] or '–'} sem.",
           help=f"{ant['alertados_a_tiempo']} de {ant['distritos_con_brote']} brotes alertados a tiempo")
 
-tab1, tab2, tab5, tab3, tab4 = st.tabs(["Mapa de riesgo", "Plan de brigadas", "Recursos (Monte Carlo)",
-                                        "Backtest", "Asistente Gemma"])
+tab4, tab6, tab1, tab2, tab5, tab3 = st.tabs(["🤖 Agente Gemma", "📄 Boletín semanal (Gemma)",
+                                              "Mapa de riesgo", "Plan de brigadas",
+                                              "Recursos (Monte Carlo)", "Backtest"])
 
 with tab1:
     izq, der = st.columns([1, 1])
@@ -255,3 +257,44 @@ with tab4:
         st.session_state.chat.append({"role": "user", "content": pregunta})
         if texto:
             st.session_state.chat.append({"role": "assistant", "content": texto})
+
+with tab6:
+    from src import boletin
+    st.write("Gemma **redacta el boletín semanal completo**: un resumen ejecutivo para la DIRESA y, "
+             "para cada distrito en alerta, una alerta técnica para el centro de salud y un mensaje "
+             "en lenguaje simple para la comunidad (WhatsApp, radio). Un verificador revisa que "
+             "**cada cifra** que escribe Gemma exista en los resultados del modelo.")
+    clave = eleccion if eleccion != "Actual" else pron["fecha"].max().strftime("%Y-%m-%d")
+    archivo = boletin.CARPETA / f"boletin_{clave}.json"
+    b1, b2 = st.columns(2)
+    n_top = b1.slider("Distritos a incluir (los de mayor riesgo)", 1, 5, 3)
+    n_brig = b2.number_input("Brigadas disponibles", 1, 60, 15, key="brig_boletin")
+    st.caption("Gemma tarda unos 20-30 segundos por texto: un boletín de 3 distritos toma 1-2 minutos. "
+               "Genéralo antes de la presentación; queda guardado en reports/boletines/.")
+    if st.button("✍️ Generar boletín con Gemma", type="primary"):
+        try:
+            with st.status("Gemma está redactando el boletín...", expanded=True) as estado:
+                bol = boletin.generar(n_top, int(n_brig),
+                                      replay=None if eleccion == "Actual" else eleccion,
+                                      avance=st.write)
+                boletin.guardar(bol)
+                estado.update(label="Boletín listo", state="complete")
+        except RuntimeError as e:
+            st.error(str(e))
+    if archivo.exists():
+        bol = json.loads(archivo.read_text(encoding="utf-8"))
+        verifs = [bol["regional"]["verificacion"]] + [d["verificacion"] for d in bol["distritos"]]
+        total = sum(v["cifras_revisadas"] for v in verifs)
+        malas = sum(len(v["cifras_no_encontradas"]) for v in verifs)
+        v1, v2, v3 = st.columns(3)
+        v1.metric("Distritos en el boletín", len(bol["distritos"]))
+        v2.metric("Cifras escritas por Gemma", total)
+        v3.metric("Cifras verificadas contra el modelo", f"{total - malas} de {total}",
+                  help="Una cifra está verificada si aparece en los datos que entregaron las "
+                       "herramientas (con tolerancia de redondeo). Si Gemma inventa un número, se marca.")
+        md = boletin.a_markdown(bol)
+        st.download_button("⬇️ Descargar boletín (.md)", md, file_name=f"boletin_dengue_{clave}.md")
+        with st.container(border=True):
+            st.markdown(md)
+    else:
+        st.info("Todavía no hay un boletín para esta semana. Pulsa **Generar boletín con Gemma**.")
