@@ -15,7 +15,31 @@ from src.config import (GEMMA_MODEL, METRICAS, PRED_BACKTEST, PRON_ACTUAL,  # no
                         UMBRAL_ALERTA)
 from src.optimizacion import asignar_brigadas  # noqa: E402
 
-st.set_page_config(page_title="Vigía Dengue", page_icon="🦟", layout="wide")
+st.set_page_config(page_title="Vigía Dengue", page_icon=":material/pest_control:", layout="wide")
+
+# Colores semánticos del riesgo: los mismos en el mapa, la leyenda y los gráficos
+COLOR_ALERTA = "#C0392B"      # rojo: distrito en alerta
+COLOR_VIGILANCIA = "#D98A1A"  # ámbar: vigilancia
+COLOR_BAJO = "#0F766E"        # verde azulado del tema: riesgo bajo
+COLOR_TEXTO = "#1B2B2E"
+
+st.markdown("""
+<style>
+  /* Cifras alineadas en métricas y tablas */
+  [data-testid="stMetricValue"], [data-testid="stDataFrame"], [data-testid="stTable"] {
+    font-variant-numeric: tabular-nums;
+  }
+  [data-testid="stMetricValue"] { font-weight: 600; letter-spacing: -0.01em; }
+  /* Los botones de preguntas de ejemplo muestran la pregunta completa */
+  .stButton button p { white-space: normal; text-align: left; line-height: 1.3; }
+  ::selection { background: #0F766E33; }
+  /* Leyenda del mapa con los colores reales de los puntos */
+  .leyenda { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; font-size: 0.875rem;
+             color: #4A5C5F; margin: 0.25rem 0 0.75rem; }
+  .leyenda span { display: inline-flex; align-items: center; gap: 0.4rem; }
+  .leyenda i { width: 0.7rem; height: 0.7rem; border-radius: 50%; display: inline-block; }
+</style>
+""", unsafe_allow_html=True)
 
 
 def _version_datos():
@@ -50,13 +74,15 @@ with st.sidebar:
     st.header("¿Qué semana quieres ver?")
     fechas = sorted(back["fecha"].unique(), reverse=True)
     pasadas = [pd.Timestamp(f).strftime("%Y-%m-%d") for f in fechas]
-    modo = st.radio("Modo", ["🦟 Demo: brote de marzo 2023", "📅 Pronóstico actual (dic. 2025)",
-                             "🔁 Otra semana pasada"],
+    modo = st.radio("Modo", ["demo", "actual", "otra"],
+                    format_func={"demo": ":material/coronavirus: Demo: brote de marzo 2023",
+                                 "actual": ":material/calendar_month: Pronóstico actual (dic. 2025)",
+                                 "otra": ":material/history: Otra semana pasada"}.get,
                     help="Demo y semanas pasadas: el pronóstico se hizo SIN conocer el futuro "
                          "(backtest) y se compara con lo que realmente pasó.")
-    if modo.startswith("🦟"):
+    if modo == "demo":
         eleccion = DEMO if DEMO in pasadas else pasadas[0]
-    elif modo.startswith("📅"):
+    elif modo == "actual":
         eleccion = "Actual"
     else:
         eleccion = st.selectbox("Semana", pasadas,
@@ -70,9 +96,10 @@ if eleccion == "Actual":
 else:
     herramientas.FECHA_REPLAY = eleccion
     pron = back[back["fecha"] == pd.Timestamp(eleccion)].copy()
-    st.sidebar.info("Modo replay: comparando el pronóstico con lo que realmente pasó.")
+    st.sidebar.info("Modo replay: comparando el pronóstico con lo que realmente pasó.",
+                    icon=":material/history:")
 
-st.title("🦟 Vigía Dengue")
+st.title(":material/pest_control: Vigía Dengue")
 st.caption(f"Alerta temprana de dengue por distrito · Pronóstico para las 4 semanas "
            f"siguientes a {pron['fecha'].max():%d/%m/%Y} · Coordinado por un agente Gemma local "
            f"({GEMMA_MODEL}): los modelos cuantitativos son las herramientas que usa para no inventar cifras")
@@ -81,7 +108,7 @@ st.caption(f"Alerta temprana de dengue por distrito · Pronóstico para las 4 se
 if "y" in pron.columns:
     fecha_r = pd.Timestamp(eleccion)
     anio_r = fecha_r.year
-    st.subheader(f"🔁 Replay: lo que el modelo dijo el {fecha_r:%d/%m/%Y} vs. lo que pasó")
+    st.subheader(f":material/history: Replay: lo que el modelo dijo el {fecha_r:%d/%m/%Y} vs. lo que pasó")
     st.caption(f"Este pronóstico se hizo con un modelo entrenado SOLO con datos anteriores a "
                f"{anio_r} (backtest walk-forward con purga): el modelo no conocía lo que vino después.")
     real = pron["y"].sum()
@@ -102,14 +129,15 @@ if "y" in pron.columns:
     comp = pron.sort_values("y", ascending=False).head(10)[
         ["distrito", "provincia", "prob_brote"] + q_cols + ["y"]].copy()
     comp["¿Dentro del rango 80%?"] = np.where((comp["y"] >= comp["q10"]) & (comp["y"] <= comp["q90"]),
-                                             "✅", "❌")
+                                             "Sí", "No")
     nombres_comp = ["Distrito", "Provincia", "Prob. brote"] + q_nom + ["Casos reales", "¿Dentro del rango 80%?"]
     if TIENE_50:
         comp["¿Dentro del rango 50%?"] = np.where((comp["y"] >= comp["q25"]) & (comp["y"] <= comp["q75"]),
-                                                 "✅", "❌")
+                                                 "Sí", "No")
         nombres_comp.append("¿Dentro del rango 50%?")
     comp.columns = nombres_comp
-    with st.expander("Los 10 distritos con más casos reales: pronóstico vs. realidad", expanded=False):
+    with st.expander("Los 10 distritos con más casos reales: pronóstico vs. realidad", expanded=False,
+                     icon=":material/table_chart:"):
         st.dataframe(comp.round({c: 0 for c in q_nom + ["Casos reales"]}), hide_index=True, width="stretch",
                      column_config={"Prob. brote": st.column_config.ProgressColumn(
                          format="percent", min_value=0, max_value=1)})
@@ -138,28 +166,34 @@ c4.metric(f"Anticipación en {ant['anio']}",
 if eleccion == "Actual" and int((pron["prob_brote"] >= UMBRAL_ALERTA).sum()) == 0:
     st.info("El último dato abierto es de diciembre de 2025, temporada baja del dengue: por eso hoy no hay "
             "distritos en alerta y el mapa sale en verde. Para ver el sistema en un brote real, elige "
-            "**🦟 Demo: brote de marzo 2023** en la barra lateral.")
+            "**Demo: brote de marzo 2023** en la barra lateral.", icon=":material/info:")
 
 EJEMPLOS = ["¿Qué distritos debo priorizar esta semana?", "Tengo 12 brigadas, ¿dónde las mando?",
             "¿Alcanzan las camas de hospital en la región?", "¿Qué tan confiable es el pronóstico?"]
 
 col_mapa, col_chat = st.columns([1, 1])
 with col_mapa:
-    st.subheader("🗺️ Mapa de riesgo")
+    st.subheader(":material/map: Mapa de riesgo")
     mapa = pron.dropna(subset=["lat", "lon"]).copy()
     mapa["color"] = mapa["prob_brote"].map(
-        lambda p: "#d62728" if p >= UMBRAL_ALERTA else ("#ff9f1c" if p >= UMBRAL_ALERTA / 2
-                                                        else "#2ca02c"))
+        lambda p: COLOR_ALERTA if p >= UMBRAL_ALERTA else (COLOR_VIGILANCIA if p >= UMBRAL_ALERTA / 2
+                                                           else COLOR_BAJO))
     mapa["tam"] = 1500 + 9000 * mapa["prob_brote"]
     st.map(mapa, latitude="lat", longitude="lon", color="color", size="tam", zoom=7, height=430)
-    st.caption(f"🔴 En alerta (≥{UMBRAL_ALERTA:.0%}) · 🟠 Vigilancia ({UMBRAL_ALERTA / 2:.0%}–{UMBRAL_ALERTA:.0%}) "
-               "· 🟢 Riesgo bajo. Punto más grande = mayor probabilidad de brote.")
+    st.markdown(
+        f'<div class="leyenda">'
+        f'<span><i style="background:{COLOR_ALERTA}"></i>En alerta (≥{UMBRAL_ALERTA:.0%})</span>'
+        f'<span><i style="background:{COLOR_VIGILANCIA}"></i>Vigilancia '
+        f'({UMBRAL_ALERTA / 2:.0%}–{UMBRAL_ALERTA:.0%})</span>'
+        f'<span><i style="background:{COLOR_BAJO}"></i>Riesgo bajo</span>'
+        f'<span>Punto más grande = mayor probabilidad de brote</span></div>',
+        unsafe_allow_html=True)
     top_alerta = pron.sort_values("prob_brote", ascending=False).head(5)
     st.markdown("**Mayor riesgo:** " + " · ".join(
         f"{r.distrito} ({r.prob_brote:.0%})" for r in top_alerta.itertuples()))
 
 with col_chat:
-    st.subheader("🤖 Pregúntale a Gemma")
+    st.subheader(":material/forum: Pregúntale a Gemma")
     if "chat" not in st.session_state:
         st.session_state.chat = []
     caja = st.container(height=430)
@@ -195,15 +229,17 @@ with col_chat:
         st.session_state.chat.append({"role": "user", "content": pregunta})
         if texto:
             st.session_state.chat.append({"role": "assistant", "content": texto})
-    if st.session_state.chat and st.button("🗑️ Borrar conversación"):
+    if st.session_state.chat and st.button("Borrar conversación", icon=":material/delete:"):
         st.session_state.chat = []
         st.rerun()
 
 st.divider()
-tab6, tab7, tab1, tab2, tab5, tab3 = st.tabs(["📄 Boletín semanal (Gemma)", "🆕 2026 real",
-                                              "📋 Tabla de distritos",
-                                              "🚑 Plan de brigadas", "🛏️ Recursos (Monte Carlo)",
-                                              "📈 Backtest"])
+tab6, tab7, tab1, tab2, tab5, tab3 = st.tabs([":material/description: Boletín semanal (Gemma)",
+                                              ":material/new_releases: 2026 real",
+                                              ":material/table_rows: Tabla de distritos",
+                                              ":material/groups: Plan de brigadas",
+                                              ":material/bed: Recursos (Monte Carlo)",
+                                              ":material/show_chart: Backtest"])
 
 with tab1:
     if TIENE_50:
@@ -258,9 +294,9 @@ with tab5:
         x2="hasta:Q",
         y=alt.Y("escenarios:Q", title="Escenarios simulados", scale=alt.Scale(domainMin=0)),
         color=alt.Color("supera:N", legend=alt.Legend(title="Supera la capacidad"),
-                        scale=alt.Scale(domain=["No", "Sí"], range=["#0F766E", "#D9534F"])),
+                        scale=alt.Scale(domain=["No", "Sí"], range=[COLOR_BAJO, COLOR_ALERTA])),
         tooltip=["desde:Q", "hasta:Q", "escenarios:Q"]).properties(height=320)
-    regla = alt.Chart(pd.DataFrame({"x": [cap]})).mark_rule(strokeDash=[6, 4], color="#1B2B2E").encode(x="x:Q")
+    regla = alt.Chart(pd.DataFrame({"x": [cap]})).mark_rule(strokeDash=[6, 4], color=COLOR_TEXTO).encode(x="x:Q")
     st.altair_chart(graf + regla, width="stretch")
     st.caption(f"{r['supuestos']['escenarios']:,} escenarios simulados. Tasas de severidad: "
                f"{r['supuestos']['tasas_severidad']}. Supuestos ajustables: estancia "
@@ -322,7 +358,7 @@ with tab6:
     n_brig = b2.number_input("Brigadas disponibles", 1, 60, 15, key="brig_boletin")
     st.caption("Gemma tarda unos 20-30 segundos por texto: un boletín de 3 distritos toma 1-2 minutos. "
                "Genéralo antes de la presentación; queda guardado en reports/boletines/.")
-    if st.button("✍️ Generar boletín con Gemma", type="primary"):
+    if st.button("Generar boletín con Gemma", type="primary", icon=":material/edit_note:"):
         try:
             with st.status("Gemma está redactando el boletín...", expanded=True) as estado:
                 bol = boletin.generar(n_top, int(n_brig),
@@ -344,11 +380,13 @@ with tab6:
                   help="Una cifra está verificada si aparece en los datos que entregaron las "
                        "herramientas (con tolerancia de redondeo). Si Gemma inventa un número, se marca.")
         md = boletin.a_markdown(bol)
-        st.download_button("⬇️ Descargar boletín (.md)", md, file_name=f"boletin_dengue_{clave}.md")
+        st.download_button("Descargar boletín (.md)", md, file_name=f"boletin_dengue_{clave}.md",
+                           icon=":material/download:")
         with st.container(border=True):
             st.markdown(md)
     else:
-        st.info("Todavía no hay un boletín para esta semana. Pulsa **Generar boletín con Gemma**.")
+        st.info("Todavía no hay un boletín para esta semana. Pulsa **Generar boletín con Gemma**.",
+                icon=":material/info:")
 
 
 with tab7:
@@ -385,4 +423,4 @@ with tab7:
                 f"(p = {v26['diebold_mariano_combinacion_vs_persistencia']['p_valor']:.2f}). "
                 f"La probabilidad de brote sí funciona: Brier skill score {v26['brier_skill_score']:.2f}.")
     else:
-        st.info("Corre `python -m src.validacion_2026` y `python -m src.estadistica`.")
+        st.info("Corre `python -m src.validacion_2026` y `python -m src.estadistica`.", icon=":material/info:")
