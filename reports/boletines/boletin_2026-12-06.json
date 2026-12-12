@@ -1,0 +1,204 @@
+{
+  "semana_base": "2026-12-06",
+  "replay": null,
+  "generado": "2026-12-12 14:47",
+  "regional": {
+    "datos": {
+      "semana_base": "2026-12-06",
+      "distritos_en_alerta_total": 50,
+      "distritos_totales": 65,
+      "umbral_alerta_pct": 20,
+      "distritos_con_mayor_riesgo": [
+        {
+          "distrito": "CURA MORI",
+          "provincia": "PIURA",
+          "probabilidad_brote_pct": 100,
+          "casos_esperados": 392,
+          "rango_80pct": [
+            172,
+            1162
+          ]
+        },
+        {
+          "distrito": "CATACAOS",
+          "provincia": "PIURA",
+          "probabilidad_brote_pct": 100,
+          "casos_esperados": 729,
+          "rango_80pct": [
+            302,
+            2395
+          ]
+        },
+        {
+          "distrito": "LA ARENA",
+          "provincia": "PIURA",
+          "probabilidad_brote_pct": 100,
+          "casos_esperados": 662,
+          "rango_80pct": [
+            285,
+            2110
+          ]
+        }
+      ],
+      "plan_brigadas": {
+        "brigadas_disponibles": 12,
+        "casos_evitados_estimados": 2300,
+        "reparto": [
+          {
+            "distrito": "CASTILLA",
+            "brigadas": 3
+          },
+          {
+            "distrito": "PIURA",
+            "brigadas": 3
+          },
+          {
+            "distrito": "VEINTISEIS DE OCTUBRE",
+            "brigadas": 3
+          },
+          {
+            "distrito": "TAMBO GRANDE",
+            "brigadas": 2
+          },
+          {
+            "distrito": "SULLANA",
+            "brigadas": 1
+          }
+        ]
+      },
+      "casos_region_prox_4_semanas": {
+        "escenario_central": 14549,
+        "escenario_pesimista_p90": 44009
+      },
+      "camas_hospital_semana_pico": {
+        "escenario_central": 327,
+        "escenario_pesimista_p90": 1002
+      },
+      "camas_uci_semana_pico": {
+        "escenario_central": 16,
+        "escenario_pesimista_p90": 49
+      }
+    },
+    "texto": "**RESUMEN EJECUTIVO: Boletín Semanal de Dengue**\n\nEstimado Director, este es un pronóstico y no una certeza.\n\n*   **Alerta:** 50 distritos están en alerta de un total de 65. Los distritos con mayor riesgo son CURA MORI (100% de probabilidad), CATACAOS (100% de probabilidad) y LA ARENA (100% de probabilidad).\n*   **Plan de Brigadas:** Se repartirán 12 brigadas. Se esperan evitar 2300 casos. El reparto incluye 3 brigadas para CASTILLA, PIURA, VEINTISEIS DE OCTUBRE, TAMBO GRANDE y 1 para SULLANA.\n*   **Casos Esperados (Próximas 4 semanas):**\n    *   Escenario Central: 14,549 casos.\n    *   Escenario Pesimista (p90): 44,009 casos.\n*   **Capacidad Hospitalaria (Semana Pico):**\n    *   Camas Hospital: Escenario Central (327) vs. Pesimista (1,002).\n    *   Camas UCI: Escenario Central (16) vs. Pesimista (49).\n\n**Acciones Inmediatas:** Enfocarse en la eliminación de criaderos y control larvario antes del pico.",
+    "verificacion": {
+      "cifras_revisadas": 16,
+      "cifras_no_encontradas": [],
+      "cifras_con_etiqueta_incorrecta": [],
+      "texto_vacio": false,
+      "ok": true
+    }
+  },
+  "distritos": [
+    {
+      "distrito": "CURA MORI",
+      "provincia": "PIURA",
+      "datos": {
+        "distrito": "CURA MORI",
+        "provincia": "PIURA",
+        "probabilidad_brote_pct": 100,
+        "en_alerta": true,
+        "casos_esperados_prox_4_semanas": 392,
+        "rango_80pct": [
+          172,
+          1162
+        ],
+        "rango_50pct": [
+          256,
+          689
+        ],
+        "umbral_brote_casos": 9,
+        "casos_ultimas_4_semanas_notificadas": 258,
+        "casos_4_semanas_previas": 121,
+        "lluvia_ultimas_8_semanas_mm": 402.6,
+        "lluvia_semana_actual_incompleta": true,
+        "dias_clima_semana_actual": 4,
+        "lluvia_normal_mismas_semanas_mm": 6.0,
+        "temperatura_promedio_4_semanas_c": 28.7,
+        "icen_ultimo": 3.64
+      },
+      "alerta_tecnica": "Distrito CURA MORI, PIURA, se encuentra en alerta. El pronóstico indica 100% de probabilidad de brote. Los casos esperados en las próximas 4 semanas son 392, con un rango del 80% entre 172 y 1162 casos. Esto se debe a 258 casos notificados en las últimas 4 semanas y una lluvia de 402.6 mm en 8 semanas, superando la lluvia normal de 6.0 mm. Acciones inmediatas requeridas:\n*   Eliminación de criaderos y control larvario (efectivos ANTES del pico).\n*   Fumigación focalizada.\n*   Preparar unidades febriles.",
+      "mensaje_comunidad": "¡Atención, vecinos de CURA MORI! Hay mucha lluvia y riesgo de dengue. Tapan todos los recipientes con agua, eliminen objetos que acumulen agua y revisen a sus familiares. Si hay fiebre, dolor de cabeza, dolor de barriga fuerte o sangrado, acudan al centro de salud de inmediato.",
+      "verificacion": {
+        "cifras_revisadas": 11,
+        "cifras_no_encontradas": [],
+        "cifras_con_etiqueta_incorrecta": [],
+        "texto_vacio": false,
+        "ok": true
+      }
+    },
+    {
+      "distrito": "CATACAOS",
+      "provincia": "PIURA",
+      "datos": {
+        "distrito": "CATACAOS",
+        "provincia": "PIURA",
+        "probabilidad_brote_pct": 100,
+        "en_alerta": true,
+        "casos_esperados_prox_4_semanas": 729,
+        "rango_80pct": [
+          302,
+          2395
+        ],
+        "rango_50pct": [
+          462,
+          1353
+        ],
+        "umbral_brote_casos": 28,
+        "casos_ultimas_4_semanas_notificadas": 534,
+        "casos_4_semanas_previas": 181,
+        "lluvia_ultimas_8_semanas_mm": 402.6,
+        "lluvia_semana_actual_incompleta": true,
+        "dias_clima_semana_actual": 4,
+        "lluvia_normal_mismas_semanas_mm": 6.0,
+        "temperatura_promedio_4_semanas_c": 28.7,
+        "icen_ultimo": 3.64
+      },
+      "alerta_tecnica": "Distrito CATACAOS, PIURA: Alerta activa.\n* Probabilidad de brote: 100%.\n* Casos esperados en las próximas 4 semanas: 729 (Rango 80% entre 302 y 2395).\n* Factores de riesgo: Casos recientes (534 en las últimas 4 semanas) y lluvia alta (402.6 mm en 8 semanas, superando el normal de 6.0 mm).\n* Acciones inmediatas:\n    * Eliminación de criaderos y control larvario (efectivos ANTES del pico).\n    * Fumigación focalizada.\n    * Preparar unidades febriles.\n* Este es un pronóstico.",
+      "mensaje_comunidad": "¡Atención, vecinos de CATACAOS! Hay mucha lluvia y riesgo de dengue. Tapan todos los recipientes con agua. Eliminen todo lo que pueda acumular agua. Si tiene fiebre, dolor de cabeza o dolor de barriga fuerte, acuda al centro de salud de inmediato.",
+      "verificacion": {
+        "cifras_revisadas": 11,
+        "cifras_no_encontradas": [],
+        "cifras_con_etiqueta_incorrecta": [],
+        "texto_vacio": false,
+        "ok": true
+      }
+    },
+    {
+      "distrito": "LA ARENA",
+      "provincia": "PIURA",
+      "datos": {
+        "distrito": "LA ARENA",
+        "provincia": "PIURA",
+        "probabilidad_brote_pct": 100,
+        "en_alerta": true,
+        "casos_esperados_prox_4_semanas": 662,
+        "rango_80pct": [
+          285,
+          2110
+        ],
+        "rango_50pct": [
+          428,
+          1210
+        ],
+        "umbral_brote_casos": 9,
+        "casos_ultimas_4_semanas_notificadas": 468,
+        "casos_4_semanas_previas": 281,
+        "lluvia_ultimas_8_semanas_mm": 402.6,
+        "lluvia_semana_actual_incompleta": true,
+        "dias_clima_semana_actual": 4,
+        "lluvia_normal_mismas_semanas_mm": 6.0,
+        "temperatura_promedio_4_semanas_c": 28.7,
+        "icen_ultimo": 3.64
+      },
+      "alerta_tecnica": "Distrito LA ARENA (PIURA) en ALERTA. La probabilidad de brote es del 100%. Se esperan 662 casos en las próximas 4 semanas, con un rango del 80% entre 285 y 2110 casos. Esto se debe a la lluvia acumulada de 402.6 mm en 8 semanas, superando el promedio de 6.0 mm. Acciones inmediatas requeridas:\n*   Eliminación de criaderos y control larvario (efectivos ANTES del pico).\n*   Fumigación focalizada.\n*   Preparación de unidades febriles.",
+      "mensaje_comunidad": "¡Atención, vecinos de LA ARENA! Hay mucha lluvia y riesgo de dengue. Tapan todos los recipientes con agua, eliminen objetos que acumulen agua. Si tiene fiebre, dolor de cabeza o dolor de barriga fuerte, acuda al centro de salud de inmediato.",
+      "verificacion": {
+        "cifras_revisadas": 9,
+        "cifras_no_encontradas": [],
+        "cifras_con_etiqueta_incorrecta": [],
+        "texto_vacio": false,
+        "ok": true
+      }
+    }
+  ]
+}
