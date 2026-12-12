@@ -84,11 +84,13 @@ Con un modelo entrenado **solo con datos hasta 2022**, el pronóstico del **5 de
 
 | | |
 |---|---|
-| Casos pronosticados (mediana) | 3,311 |
-| Escenario pesimista (p90, rango calibrado) | 8,714 (sin calibrar: 6,455) |
-| **Casos reales** | **4,831** (dentro del rango) |
-| Distritos del top 10 con el valor real dentro de su rango 80% | **10 de 10** |
-| **Distritos con brote real que fueron alertados** | **19 de 28** |
+| Casos pronosticados (mediana) | ≈ 2,600 |
+| Escenario pesimista (p90, rango calibrado) | ≈ 7,200 (sin calibrar: ≈ 5,100–5,400) |
+| **Casos reales** | **4,831** (dentro del rango calibrado) |
+| Distritos del top 10 con el valor real dentro de su rango 80% | **10 de 10** (7 de 10 sin calibrar) |
+| **Distritos con brote real que fueron alertados** | **18–19 de 28** |
+
+Las cifras varían un poco entre corridas (p. ej. mediana 2,587 o 2,663) según la fecha de descarga del clima NASA. Antes de la auditoría el replay daba 3,311 casos y 24 de 28 alertados, pero el modelo usaba el ICEN de marzo de 2023 (1.44), que se publica unos dos meses después; con el rezago de publicación ve el de enero (−0.28) y pronostica menos. El modelo corregido se queda corto al inicio de un Niño costero rápido, aunque el valor real cae dentro de su rango calibrado.
 
 ### Métricas del backtest (2003–2025, fuera de muestra)
 

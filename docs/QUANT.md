@@ -79,7 +79,7 @@ El pronóstico final es el **promedio** de ambos. Como el modelo de crecimiento 
 2. **Purga:** la etiqueta de la semana t usa casos hasta t+4, así que se eliminan del entrenamiento las semanas que "miran" dentro del año evaluado (técnica descrita por López de Prado para backtests).
 3. **Retraso de notificación:** ver la sección 2.
 
-**La prueba de fuego, el replay del 5 de marzo de 2023:** con datos solo hasta 2022, el modelo pronosticó 3,311 casos (escenario pesimista con el rango calibrado: 8,714; sin calibrar: 6,455). Hubo **4,831**, dentro del rango. De los 28 distritos que tuvieron brote, **24 fueron alertados**.
+**La prueba de fuego, el replay del 5 de marzo de 2023:** con datos solo hasta 2022, el modelo pronosticó unos 2,600 casos (escenario pesimista con el rango calibrado: ≈ 7,200; sin calibrar: ≈ 5,100–5,400). Hubo **4,831**, dentro del rango calibrado. De los 28 distritos que tuvieron brote, **18–19 fueron alertados** (varía levemente entre corridas). Antes de la auditoría daba 3,311 casos y 24 alertados porque el modelo veía el ICEN de marzo de 2023 antes de que se publicara.
 
 ### 4b. Calibración del rango y "¿no es muy ancho?"
 
