@@ -18,8 +18,14 @@ from src.optimizacion import asignar_brigadas  # noqa: E402
 st.set_page_config(page_title="Vigía Dengue", page_icon="🦟", layout="wide")
 
 
+def _version_datos():
+    """Fecha de modificación de los archivos: si el modelo se reentrena, la caché se renueva."""
+    rutas = [PRON_ACTUAL, PRED_BACKTEST, METRICAS, Path(METRICAS).parent / "calibracion.json"]
+    return tuple(Path(r).stat().st_mtime if Path(r).exists() else 0 for r in rutas)
+
+
 @st.cache_data
-def cargar():
+def cargar(version=None):
     pron = pd.read_csv(PRON_ACTUAL, dtype={"ubigeo": str}, parse_dates=["fecha"])
     back = pd.read_csv(PRED_BACKTEST, dtype={"ubigeo": str}, parse_dates=["fecha"])
     met = json.loads(Path(METRICAS).read_text(encoding="utf-8"))
@@ -33,7 +39,7 @@ if not Path(PRON_ACTUAL).exists():
              "(o con datos reales).")
     st.stop()
 
-pron, back, met, cal = cargar()
+pron, back, met, cal = cargar(_version_datos())
 TIENE_50 = "q25" in pron.columns
 
 # --- Modo replay: ver lo que el sistema habría dicho en una semana pasada
@@ -194,9 +200,10 @@ with col_chat:
         st.rerun()
 
 st.divider()
-tab6, tab1, tab2, tab5, tab3 = st.tabs(["📄 Boletín semanal (Gemma)", "📋 Tabla de distritos",
-                                        "🚑 Plan de brigadas", "🛏️ Recursos (Monte Carlo)",
-                                        "📈 Backtest"])
+tab6, tab7, tab1, tab2, tab5, tab3 = st.tabs(["📄 Boletín semanal (Gemma)", "🆕 2026 real",
+                                              "📋 Tabla de distritos",
+                                              "🚑 Plan de brigadas", "🛏️ Recursos (Monte Carlo)",
+                                              "📈 Backtest"])
 
 with tab1:
     if TIENE_50:
@@ -342,3 +349,40 @@ with tab6:
             st.markdown(md)
     else:
         st.info("Todavía no hay un boletín para esta semana. Pulsa **Generar boletín con Gemma**.")
+
+
+with tab7:
+    f26 = Path(METRICAS).parent / "validacion_2026.json"
+    fes = Path(METRICAS).parent / "estadistica.json"
+    if f26.exists():
+        v = json.loads(f26.read_text(encoding="utf-8"))
+        e = json.loads(fes.read_text(encoding="utf-8")) if fes.exists() else None
+        st.subheader("Prueba con datos reales de 2026 (fuera de muestra)")
+        st.caption("Modelo entrenado solo hasta 2025 y comparado con los casos que el CDC publicó en 2026 "
+                   f"para Piura ({v['casos_2026_piura']:,} casos, corte {v['fuente'].split('corte ')[-1]}). "
+                   "Sin clima NASA (no publicado para 2026).")
+        a, b, c, d = st.columns(4)
+        a.metric("Distritos con brote alertados",
+                 f"{v['distritos_con_brote_alertados']} de {v['distritos_con_brote']}")
+        b.metric("Distritos alertados sin brote", v["distritos_alertados_sin_brote"])
+        c.metric("Precisión / recall de alertas",
+                 f"{v['precision_alerta']:.0%} / {v['recall_alerta']:.0%}")
+        d.metric("AUC de la probabilidad de brote", f"{v['auc_brote']:.2f}")
+        img = Path(METRICAS).parent.parent / "docs" / "validacion_2026.png"
+        if img.exists():
+            st.image(str(img))
+        h = v["pronostico_hoy"]
+        st.markdown(f"**Pronóstico de hoy** (desde {h['desde_semana']}): **{h['casos_region_q50']:,} casos** "
+                    f"en las próximas 4 semanas en la región (rango 80%: {h['casos_region_q10_q90'][0]:,}–"
+                    f"{h['casos_region_q10_q90'][1]:,}); **{h['distritos_en_alerta']} distritos en alerta**.")
+        if e:
+            v26 = e["validacion_2026"]
+            st.markdown(
+                f"**Pruebas estadísticas.** En 2026 el conteo de casos del modelo ML fue peor que la "
+                f"persistencia (Diebold-Mariano p = {v26['diebold_mariano_ml_vs_persistencia']['p_valor']:.2f}): "
+                "el brote de fin de año fue atípico y no hay clima 2026. La **combinación Bates-Granger** "
+                f"(pondera modelo y persistencia por su error reciente) queda a la par "
+                f"(p = {v26['diebold_mariano_combinacion_vs_persistencia']['p_valor']:.2f}). "
+                f"La probabilidad de brote sí funciona: Brier skill score {v26['brier_skill_score']:.2f}.")
+    else:
+        st.info("Corre `python -m src.validacion_2026` y `python -m src.estadistica`.")
