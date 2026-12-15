@@ -2,6 +2,10 @@
 
 **Un agente Gemma local que le dice a la DIRESA qué distritos van a tener brote de dengue en las próximas 4 semanas, a dónde mandar sus brigadas y cuántas camas preparar, antes de que los hospitales se llenen.**
 
+### 🌐 [Abrir la demo en línea](https://gian672.github.io/dengue-alerta-gemma/) (no hay que instalar nada)
+
+👉 **https://gian672.github.io/dengue-alerta-gemma/**: mapa de Piura con los distritos en alerta, preguntas a Gemma, boletín, plan de brigadas y camas. Notebook reproducible en Kaggle: https://www.kaggle.com/code/gianmarcofelix/vigia-dengue-alerta-temprana-con-gemma
+
 DevFest Lima 2026 · Tracks **IA para Impacto Social** · **Agentes de IA** · **IA Local** · Equipo **Quantchetones**
 ODS 3 (Salud y bienestar) · ODS 13 (Acción por el clima) · ODS 6 (Agua limpia)
 
@@ -245,7 +249,7 @@ Conexión con los reportes semanales del CDC para pronosticar en tiempo real, va
 | Gianmarco | Modelo quant y backtest |
 | Alexander | Datos: descarga, limpieza y panel |
 | Andree | Agente Gemma y prompts |
-| Benjamin | Dashboard, demo y pitch |
+| Benjamin | Ingeniería del dashboard: app en Streamlit, mapa geoespacial de riesgo por distrito (GeoPandas / Leaflet) y despliegue de la demo web |
 
 ## Licencia
 
