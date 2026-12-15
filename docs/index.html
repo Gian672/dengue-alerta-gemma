@@ -230,6 +230,7 @@ function render() {
       .bindTooltip(`<b>${esc(titulo(r.d))}</b> (${esc(titulo(r.p))})<br>Prob. de brote: ${pct(r.prob)}<br>Casos esperados (4 sem.): ${fmt(r.q50)}<br>Rango 80%: ${fmt(r.q10)} a ${fmt(r.q90)}${r.y != null ? `<br>Casos reales: ${fmt(r.y)}` : ""}`)
       .addTo(capa);
   });
+  if (!mapa._ajustado) { mapa.fitBounds(L.featureGroup(capa.getLayers()).getBounds(), {padding: [12, 12]}); mapa._ajustado = true; }
   document.getElementById("mayorRiesgo").innerHTML = "<b>Mayor riesgo:</b> " + ds.slice(0, 5).map(r => `${esc(r.d)} (${pct(r.prob)})`).join(" · ");
 
   // Chat
@@ -394,7 +395,7 @@ Chart.defaults.font.family = '"Source Sans 3", sans-serif'; Chart.defaults.color
 document.getElementById("fActual").textContent = dmy(D.modos.actual.fecha);
 document.getElementById("leyenda").innerHTML = `<span><i style="background:${C.alerta}"></i>En alerta (≥${pct(U)})</span><span><i style="background:${C.vigil}"></i>Vigilancia (${pct(U/2)}–${pct(U)})</span><span><i style="background:${C.bajo}"></i>Riesgo bajo</span><span>Punto más grande = mayor probabilidad de brote</span>`;
 mapa = L.map("mapa", {scrollWheelZoom: false}).setView([-5.2, -80.35], 8);
-L.tileLayer("https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png", {maxZoom: 18, attribution: '&copy; OpenStreetMap &copy; CARTO'}).addTo(mapa);
+L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(mapa);
 capa = L.layerGroup().addTo(mapa);
 document.getElementById("ejemplos").innerHTML = EJEMPLOS.map((q, i) => `<button data-q="${i}">${esc(q)}</button>`).join("");
 document.getElementById("ejemplos").onclick = e => { const b = e.target.closest("button"); if (b) preguntar(EJEMPLOS[+b.dataset.q]); };
